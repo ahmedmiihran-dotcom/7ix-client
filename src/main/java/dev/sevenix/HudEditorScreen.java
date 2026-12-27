@@ -13,7 +13,7 @@ public final class HudEditorScreen extends Screen {
     private double offsetY;
 
     public HudEditorScreen(Screen parent) {
-        super(Text.literal("7ix HUD Editor"));
+        super(Text.literal("Rexcess1ve HUD Editor"));
         this.parent = parent;
     }
 

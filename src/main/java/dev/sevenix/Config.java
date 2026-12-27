@@ -13,15 +13,31 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** One JSON file per profile in config/7ix/. */
+/** One JSON file per profile in config/rexcess1ve/. */
 public final class Config {
-    private static final Logger LOG = LoggerFactory.getLogger("7ix");
+    private static final Logger LOG = LoggerFactory.getLogger("Rexcess1ve");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final List<String> PROFILES = List.of("default", "crystal", "practice");
-    private static final Path DIR = FabricLoader.getInstance().getConfigDir().resolve("7ix");
+    private static final Path DIR = FabricLoader.getInstance().getConfigDir().resolve("rexcess1ve");
+    private static final Path OLD_DIR = FabricLoader.getInstance().getConfigDir().resolve("7ix");
     private static int current;
 
     private Config() {}
+
+    /** Copies profiles saved under the old name. The old files are left untouched. */
+    public static void migrate() {
+        for (String name : PROFILES) {
+            Path old = OLD_DIR.resolve(name + ".json");
+            Path target = DIR.resolve(name + ".json");
+            if (!Files.exists(old) || Files.exists(target)) continue;
+            try {
+                Files.createDirectories(DIR);
+                Files.copy(old, target);
+            } catch (IOException e) {
+                LOG.error("Could not copy old config {}", old, e);
+            }
+        }
+    }
 
     public static String profile() {
         return PROFILES.get(current);
@@ -30,6 +46,13 @@ public final class Config {
     public static void nextProfile() {
         save();
         current = (current + 1) % PROFILES.size();
+        load();
+    }
+
+    public static void select(int index) {
+        if (index == current) return;
+        save();
+        current = index;
         load();
     }
 
@@ -44,6 +67,8 @@ public final class Config {
             o.addProperty("scale", m.scale);
             o.addProperty("color", m.color);
             o.addProperty("background", m.background);
+            o.addProperty("bgColor", m.bgColor);
+            o.addProperty("rainbow", m.rainbow);
             root.add(m.id, o);
         }
         try {
@@ -74,6 +99,8 @@ public final class Config {
                 if (o.has("scale")) m.scale = o.get("scale").getAsFloat();
                 if (o.has("color")) m.color = o.get("color").getAsInt();
                 if (o.has("background")) m.background = o.get("background").getAsBoolean();
+                if (o.has("bgColor")) m.bgColor = o.get("bgColor").getAsInt();
+                if (o.has("rainbow")) m.rainbow = o.get("rainbow").getAsBoolean();
             }
         } catch (IOException | RuntimeException e) {
             LOG.error("Could not read {}, using defaults", file, e);

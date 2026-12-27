@@ -4,16 +4,25 @@ import static dev.sevenix.Module.Category.COMBAT;
 import static dev.sevenix.Module.Category.CRYSTAL_PVP;
 import static dev.sevenix.Module.Category.HUD;
 import static dev.sevenix.Module.Category.MOVEMENT;
+import static dev.sevenix.Module.Category.WORLD;
+import static dev.sevenix.Module.Category.PLAYER;
+import static dev.sevenix.Module.Category.MISC;
 
+import java.awt.Color;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.decoration.EndCrystalEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -80,6 +89,129 @@ public final class Modules {
                         .map(k -> k.getValue().getPath()).orElse("unknown"))));
         ALL.add(Module.hud("potions", "Potion Effects", HUD, "Active effects and time left", 300, 40, Modules::potions));
         ALL.add(Module.hud("keys", "Keystrokes", HUD, "WASD, jump and mouse buttons", 300, 120, Modules::keystrokes));
+        initExtras();
+    }
+
+    private static int nextSlot;
+    private static long movingTicks;
+    private static int jumps;
+    private static boolean wasOnGround = true;
+    private static long lastFrame;
+    private static double frameMs;
+
+    private static void add(String id, String name, Module.Category category, String description,
+                            Function<MinecraftClient, List<String>> lines) {
+        int slot = nextSlot++;
+        ALL.add(Module.text(id, name, category, description,
+                90 + (slot % 3) * 110, 20 + (slot / 3) * 18, lines));
+    }
+
+    private static String format(String pattern, Object... values) {
+        return String.format(Locale.ROOT, pattern, values);
+    }
+
+    private static void initExtras() {
+        add("armorwarn", "ArmorPlus", COMBAT, "Warns when armor is nearly broken", c -> {
+            for (EquipmentSlot slot : ARMOR) {
+                ItemStack s = c.player.getEquippedStack(slot);
+                if (s.isDamageable() && (s.getMaxDamage() - s.getDamage()) * 5 <= s.getMaxDamage()) {
+                    return List.of("LOW ARMOR DURABILITY");
+                }
+            }
+            return List.of();
+        });
+        add("nearcrystals", "Nearby Crystals", CRYSTAL_PVP, "End crystals within 12 blocks",
+                c -> List.of("Nearby crystals " + crystalsNear(c).size()));
+        add("crystalrange", "CrystalRange", CRYSTAL_PVP, "Distance to the closest crystal", c -> {
+            double best = Double.MAX_VALUE;
+            for (EndCrystalEntity e : crystalsNear(c)) best = Math.min(best, c.player.distanceTo(e));
+            return List.of(best == Double.MAX_VALUE ? "Crystal -" : format("Crystal %.1f m", best));
+        });
+        add("surround", "SurroundHUD", CRYSTAL_PVP, "Blast-proof blocks around your feet", c -> {
+            int safe = 0;
+            for (Direction d : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+                BlockPos pos = c.player.getBlockPos().offset(d);
+                if (c.world.getBlockState(pos).isOf(Blocks.OBSIDIAN)
+                        || c.world.getBlockState(pos).isOf(Blocks.BEDROCK)) safe++;
+            }
+            return List.of("Surround " + safe + "/4");
+        });
+        add("obsidian", "ObsidianCounter", CRYSTAL_PVP, "Obsidian in your inventory",
+                c -> List.of("Obsidian " + count(c, Items.OBSIDIAN)));
+        add("sprinthud", "SprintHUD", MOVEMENT, "Shows whether you are sprinting",
+                c -> List.of(c.player.isSprinting() ? "Sprinting" : "Walking"));
+        add("falldistance", "FallDistance", MOVEMENT, "Blocks fallen so far",
+                c -> List.of(format("Fall %.1f", (double) c.player.fallDistance)));
+        add("jumps", "JumpStats", MOVEMENT, "Jumps this session", c -> List.of("Jumps " + jumps));
+        add("movetimer", "MovementTimer", MOVEMENT, "Time spent moving", c -> {
+            long s = movingTicks / 20;
+            return List.of(format("Moving %d:%02d", s / 60, s % 60));
+        });
+        add("elytra", "ElytraHUD", MOVEMENT, "Gliding state and elytra durability", c -> {
+            ItemStack s = c.player.getEquippedStack(EquipmentSlot.CHEST);
+            if (!s.isOf(Items.ELYTRA)) return List.of();
+            return List.of((c.player.isGliding() ? "Gliding " : "Elytra ") + (s.getMaxDamage() - s.getDamage()));
+        });
+        add("playerinfo", "PlayerInfo", PLAYER, "Your player name",
+                c -> List.of(c.getSession().getUsername()));
+        add("rotation", "RotationHUD", PLAYER, "Yaw and pitch", c -> List.of(format("Yaw %.1f  Pitch %.1f",
+                (double) net.minecraft.util.math.MathHelper.wrapDegrees(c.player.getYaw()), (double) c.player.getPitch())));
+        add("food", "FoodHUD", PLAYER, "Hunger and saturation", c -> List.of(format("Food %d  Sat %.1f",
+                c.player.getHungerManager().getFoodLevel(), (double) c.player.getHungerManager().getSaturationLevel())));
+        add("health", "HealthHUD", PLAYER, "Health including absorption",
+                c -> List.of(format("Health %.1f", (double) (c.player.getHealth() + c.player.getAbsorptionAmount()))));
+        add("xp", "ExperienceHUD", PLAYER, "Level and progress", c -> List.of("Level " + c.player.experienceLevel
+                + " (" + (int) (c.player.experienceProgress * 100) + "%)"));
+        add("held", "DurabilityViewer", PLAYER, "Durability of the held item", c -> {
+            ItemStack s = c.player.getMainHandStack();
+            return s.isDamageable() ? List.of("Held " + (s.getMaxDamage() - s.getDamage()) + "/" + s.getMaxDamage())
+                    : List.of();
+        });
+        add("worldtime", "WorldTime", WORLD, "Minecraft time of day", c -> {
+            long t = (c.world.getTimeOfDay() + 6000) % 24000;
+            return List.of(format("World %02d:%02d", t / 1000, (t % 1000) * 60 / 1000));
+        });
+        add("weather", "WeatherInfo", WORLD, "Current weather", c -> List.of(
+                c.world.isThundering() ? "Thunder" : c.world.isRaining() ? "Rain" : "Clear"));
+        add("days", "DayCounter", WORLD, "Minecraft day number",
+                c -> List.of("Day " + c.world.getTimeOfDay() / 24000));
+        add("light", "LightLevel", WORLD, "Light level at your feet",
+                c -> List.of("Light " + c.world.getLightLevel(c.player.getBlockPos())));
+        add("chunk", "ChunkInfo", WORLD, "Current chunk coordinates",
+                c -> List.of("Chunk " + (c.player.getBlockPos().getX() >> 4) + ", " + (c.player.getBlockPos().getZ() >> 4)));
+        add("gaps", "GapHUD", HUD, "Golden apples of both kinds", c -> List.of("Gapples "
+                + (count(c, Items.GOLDEN_APPLE) + count(c, Items.ENCHANTED_GOLDEN_APPLE))));
+        add("pearls", "PearlHUD", HUD, "Ender pearls", c -> List.of("Pearls " + count(c, Items.ENDER_PEARL)));
+        add("potioncount", "PotionCounter", HUD, "Potions of all kinds", c -> List.of("Potions "
+                + (count(c, Items.POTION) + count(c, Items.SPLASH_POTION) + count(c, Items.LINGERING_POTION))));
+        add("watermark", "Watermark", HUD, "Rexcess1ve branding", c -> List.of("Rexcess1ve"));
+        add("activemodules", "ActiveModules", HUD, "Lists enabled modules",
+                c -> ALL.stream().filter(m -> m.enabled && !m.id.equals("activemodules")).map(m -> m.name).toList());
+        ALL.add(Module.hud("inventory", "InventoryHUD", HUD, "Preview of your inventory", 200, 200, Modules::inventory));
+        add("memory", "MemoryMonitor", MISC, "Java memory in use", c -> {
+            Runtime r = Runtime.getRuntime();
+            return List.of("Memory " + (r.totalMemory() - r.freeMemory()) / 1048576 + " / " + r.maxMemory() / 1048576 + " MB");
+        });
+        add("frametime", "FrameTimeHUD", MISC, "Smoothed time per frame",
+                c -> List.of(format("Frame %.1f ms", frameMs)));
+    }
+
+    private static List<EndCrystalEntity> crystalsNear(MinecraftClient client) {
+        return client.world.getEntitiesByClass(EndCrystalEntity.class,
+                client.player.getBoundingBox().expand(12), e -> true);
+    }
+
+    private static int[] inventory(DrawContext context, MinecraftClient client, Module module) {
+        panel(context, module, 166, 58);
+        for (int i = 0; i < 27; i++) {
+            ItemStack stack = client.player.getInventory().getStack(9 + i);
+            if (stack.isEmpty()) continue;
+            int x = 3 + (i % 9) * 18;
+            int y = 3 + (i / 9) * 18;
+            context.drawItem(stack, x, y);
+            context.drawStackOverlay(client.textRenderer, stack, x, y);
+        }
+        return new int[] {166, 58};
     }
 
     public static void onDisable(Module module) {
@@ -96,6 +228,10 @@ public final class Modules {
         lastX = client.player.getX();
         lastZ = client.player.getZ();
         speed = Math.sqrt(dx * dx + dz * dz) * 20.0;
+        if (speed > 0.1) movingTicks++;
+        boolean onGround = client.player.isOnGround();
+        if (wasOnGround && !onGround && client.options.jumpKey.isPressed()) jumps++;
+        wasOnGround = onGround;
         if (toggleSprint.enabled && client.currentScreen == null) {
             client.options.sprintKey.setPressed(true);
         }
@@ -120,6 +256,9 @@ public final class Modules {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null || client.options.hudHidden) return;
         pollMouse(client);
+        long frame = System.nanoTime();
+        if (lastFrame != 0) frameMs += ((frame - lastFrame) / 1_000_000.0 - frameMs) * 0.05;
+        lastFrame = frame;
         if (client.currentScreen instanceof HudEditorScreen) return;
         for (Module module : ALL) {
             if (module.enabled && module.renderer != null) draw(context, client, module);
@@ -130,7 +269,13 @@ public final class Modules {
         context.getMatrices().pushMatrix();
         context.getMatrices().translate((float) module.x, (float) module.y);
         context.getMatrices().scale(module.scale, module.scale);
+        int chosen = module.color;
+        if (module.rainbow) {
+            float hue = (System.currentTimeMillis() % 4000L) / 4000f;
+            module.color = 0xFF000000 | Color.HSBtoRGB(hue, 0.75f, 1f);
+        }
         int[] size = module.renderer.render(context, client, module);
+        module.color = chosen;
         context.getMatrices().popMatrix();
         if (size[0] > 0) {
             module.width = size[0];
@@ -153,7 +298,7 @@ public final class Modules {
 
     private static void panel(DrawContext context, Module module, int width, int height) {
         if (!module.background) return;
-        Theme.roundedRect(context, 0, 0, width, height, Theme.HUD_BACKGROUND);
+        Theme.roundedRect(context, 0, 0, width, height, module.bgColor);
         context.fill(0, 2, 1, height - 2, Theme.BLOOD);
     }
 
@@ -236,7 +381,7 @@ public final class Modules {
     private static void key(DrawContext context, MinecraftClient client, Module module,
                             String label, int x, int y, int width, boolean down) {
         if (down || module.background) {
-            Theme.roundedRect(context, x, y, width, 20, down ? Theme.CRIMSON : Theme.HUD_BACKGROUND);
+            Theme.roundedRect(context, x, y, width, 20, down ? Theme.CRIMSON : module.bgColor);
         }
         context.drawCenteredTextWithShadow(client.textRenderer, label, x + width / 2, y + 6, module.color);
     }

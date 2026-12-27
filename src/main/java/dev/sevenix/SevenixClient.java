@@ -19,6 +19,7 @@ public final class SevenixClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Modules.init();
+        Config.migrate();
         Config.load();
 
         KeyBinding openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Module {
-    public enum Category { COMBAT, CRYSTAL_PVP, MOVEMENT, HUD }
+    public enum Category { COMBAT, CRYSTAL_PVP, MOVEMENT, PLAYER, VISUAL, RENDER, WORLD, UTILITY, HUD, MISC }
 
     /** Draws a HUD element at (0,0) and returns its {width, height}. */
     public interface Renderer {
@@ -29,6 +29,8 @@ public final class Module {
     public float scale;
     public int color;
     public boolean background;
+    public int bgColor;
+    public boolean rainbow;
     public int width = 60;
     public int height = 14;
 
@@ -72,5 +74,7 @@ public final class Module {
         scale = 1.0f;
         color = Theme.TEXT;
         background = true;
+        bgColor = Theme.HUD_BACKGROUND;
+        rainbow = false;
     }
 }
