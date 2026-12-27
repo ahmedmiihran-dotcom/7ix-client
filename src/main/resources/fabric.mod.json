@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "sevenix",
+  "version": "${version}",
+  "name": "7ix Client",
+  "description": "Ultimate PvP Edition",
+  "environment": "client",
+  "icon": "assets/sevenix/icon.png",
+  "entrypoints": { "client": ["dev.sevenix.SevenixClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
