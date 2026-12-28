@@ -69,6 +69,7 @@ public final class Config {
             o.addProperty("background", m.background);
             o.addProperty("bgColor", m.bgColor);
             o.addProperty("rainbow", m.rainbow);
+            o.addProperty("value", m.value);
             root.add(m.id, o);
         }
         try {
@@ -101,6 +102,7 @@ public final class Config {
                 if (o.has("background")) m.background = o.get("background").getAsBoolean();
                 if (o.has("bgColor")) m.bgColor = o.get("bgColor").getAsInt();
                 if (o.has("rainbow")) m.rainbow = o.get("rainbow").getAsBoolean();
+                if (o.has("value")) m.value = Math.max(m.min, Math.min(m.max, o.get("value").getAsFloat()));
             }
         } catch (IOException | RuntimeException e) {
             LOG.error("Could not read {}, using defaults", file, e);

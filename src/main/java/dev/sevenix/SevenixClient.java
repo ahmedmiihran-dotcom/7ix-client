@@ -14,6 +14,7 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public final class SevenixClient implements ClientModInitializer {
+    static KeyBinding menuKey;
     private static final Set<Module> heldKeys = new HashSet<>();
 
     @Override
@@ -22,16 +23,17 @@ public final class SevenixClient implements ClientModInitializer {
         Config.migrate();
         Config.load();
 
-        KeyBinding openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.sevenix.gui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
                 KeyBinding.Category.create(Identifier.of("sevenix", "main"))));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openGui.wasPressed()) {
+            while (menuKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new ClickGuiScreen());
             }
             handleModuleKeys(client);
             Modules.tick(client);
+            Visuals.tick(client);
         });
 
         HudElementRegistry.addLast(Identifier.of("sevenix", "hud"),
@@ -42,7 +44,8 @@ public final class SevenixClient implements ClientModInitializer {
 
     private static void handleModuleKeys(MinecraftClient client) {
         for (Module module : Modules.ALL) {
-            if (module.key == GLFW.GLFW_KEY_UNKNOWN) continue;
+            // The zoom key is held, not toggled.
+            if (module.key == GLFW.GLFW_KEY_UNKNOWN || module.id.equals("zoom")) continue;
             boolean down = InputUtil.isKeyPressed(client.getWindow(), module.key);
             if (!down) {
                 heldKeys.remove(module);

@@ -4,6 +4,8 @@ import static dev.sevenix.Module.Category.COMBAT;
 import static dev.sevenix.Module.Category.CRYSTAL_PVP;
 import static dev.sevenix.Module.Category.HUD;
 import static dev.sevenix.Module.Category.MOVEMENT;
+import static dev.sevenix.Module.Category.VISUAL;
+import static dev.sevenix.Module.Category.ESP;
 import static dev.sevenix.Module.Category.WORLD;
 import static dev.sevenix.Module.Category.PLAYER;
 import static dev.sevenix.Module.Category.MISC;
@@ -90,6 +92,7 @@ public final class Modules {
         ALL.add(Module.hud("potions", "Potion Effects", HUD, "Active effects and time left", 300, 40, Modules::potions));
         ALL.add(Module.hud("keys", "Keystrokes", HUD, "WASD, jump and mouse buttons", 300, 120, Modules::keystrokes));
         initExtras();
+        initEffects();
     }
 
     private static int nextSlot;
@@ -214,6 +217,43 @@ public final class Modules {
         return new int[] {166, 58};
     }
 
+    private static void toggleModule(String id, String name, Module.Category category, String description) {
+        ALL.add(Module.toggleOnly(id, name, category, description));
+    }
+
+    private static Module effect(String id, String name, Module.Category category, String description) {
+        Module module = Module.toggleOnly(id, name, category, description);
+        ALL.add(module);
+        return module;
+    }
+
+    private static void initEffects() {
+        effect("zoom", "Smooth Zoom", COMBAT, "Hold the key to zoom").number("Zoom level", 1.5f, 10f, 4f, "%.1fx")
+                .bound(GLFW.GLFW_KEY_C);
+        effect("fov", "Custom FOV", COMBAT, "Field of view beyond the vanilla limit")
+                .number("Field of view", 30f, 170f, 110f, "%.0f");
+        effect("lowfire", "Low Fire", COMBAT, "Lowers the burning overlay").number("Lower by", 0.05f, 0.6f, 0.3f, "%.2f");
+        effect("lowshield", "Low Shield", COMBAT, "Lowers your shield").number("Lower by", 0.05f, 0.6f, 0.2f, "%.2f");
+        toggleModule("nohurtcam", "No Hurt Camera", COMBAT, "Stops the camera tilting when hit");
+        effect("chinahat", "China Hat", VISUAL, "Cone above your head in third person")
+                .number("Radius", 0.3f, 1.2f, 0.6f, "%.1f").colored();
+        effect("trails", "Movement Trails", VISUAL, "Coloured trail while moving").colored();
+        effect("jumpcircles", "Jump Circles", VISUAL, "Ring where you jump")
+                .number("Radius", 0.4f, 2f, 0.9f, "%.1f").colored();
+        effect("particles", "Custom Particles", VISUAL, "Coloured dust around you")
+                .number("Amount", 1f, 8f, 2f, "%.0f").colored();
+        effect("itemhl", "Item Highlight", ESP, "Marks dropped items you can see").colored();
+        effect("crystalhl", "Crystal Highlight", ESP, "Marks end crystals you can see").colored();
+        effect("projectilehl", "Projectile Highlight", ESP, "Marks projectiles you can see").colored();
+    }
+
+    public static Module get(String id) {
+        for (Module module : ALL) {
+            if (module.id.equals(id)) return module;
+        }
+        throw new IllegalArgumentException("Unknown module " + id);
+    }
+
     public static void onDisable(Module module) {
         if (module == toggleSprint) {
             MinecraftClient client = MinecraftClient.getInstance();
@@ -286,20 +326,20 @@ public final class Modules {
     static int[] drawLines(DrawContext context, MinecraftClient client, Module module, List<String> lines) {
         if (lines.isEmpty()) return new int[] {0, 0};
         int width = 0;
-        for (String line : lines) width = Math.max(width, client.textRenderer.getWidth(line));
+        for (String line : lines) width = Math.max(width, Draw.width(client.textRenderer, line));
         width += 8;
         int height = lines.size() * 10 + 4;
         panel(context, module, width, height);
         for (int i = 0; i < lines.size(); i++) {
-            context.drawTextWithShadow(client.textRenderer, lines.get(i), 4, 3 + i * 10, module.color);
+            Draw.text(context, client.textRenderer, lines.get(i), 4, 3 + i * 10, module.color);
         }
         return new int[] {width, height};
     }
 
     private static void panel(DrawContext context, Module module, int width, int height) {
         if (!module.background) return;
-        Theme.roundedRect(context, 0, 0, width, height, module.bgColor);
-        context.fill(0, 2, 1, height - 2, Theme.BLOOD);
+        Draw.round(context, 0, 0, width, height, 5, module.bgColor);
+        context.fill(0, 4, 1, height - 4, GuiSettings.get().accent);
     }
 
     private static int count(MinecraftClient client, Item item) {
@@ -322,9 +362,9 @@ public final class Modules {
         float health = living.getHealth() + living.getAbsorptionAmount();
         float fraction = Math.max(0f, Math.min(1f, health / living.getMaxHealth()));
         String name = living.getName().getString();
-        int width = Math.max(110, client.textRenderer.getWidth(name) + 8);
+        int width = Math.max(110, Draw.width(client.textRenderer, name) + 8);
         panel(context, module, width, 30);
-        context.drawTextWithShadow(client.textRenderer, name, 4, 4, module.color);
+        Draw.text(context, client.textRenderer, name, 4, 4, module.color);
         context.drawTextWithShadow(client.textRenderer,
                 String.format(Locale.ROOT, "HP %.1f", health), 4, 15, Theme.SECONDARY_TEXT);
         context.fill(4, 25, width - 4, 27, Theme.DARK_RED);
@@ -340,13 +380,13 @@ public final class Modules {
             ItemStack stack = client.player.getEquippedStack(ARMOR[i]);
             int y = 2 + i * 18;
             if (stack.isEmpty()) {
-                context.drawTextWithShadow(client.textRenderer, "-", 8, y + 4, Theme.SECONDARY_TEXT);
+                Draw.text(context, client.textRenderer, "-", 8, y + 4, Theme.SECONDARY_TEXT);
                 continue;
             }
             context.drawItem(stack, 3, y);
             if (stack.isDamageable()) {
                 int percent = 100 * (stack.getMaxDamage() - stack.getDamage()) / stack.getMaxDamage();
-                context.drawTextWithShadow(client.textRenderer, percent + "%", 23, y + 4,
+                Draw.text(context, client.textRenderer, percent + "%", 23, y + 4,
                         percent <= 20 ? Theme.BLOOD : module.color);
             }
         }
@@ -381,8 +421,9 @@ public final class Modules {
     private static void key(DrawContext context, MinecraftClient client, Module module,
                             String label, int x, int y, int width, boolean down) {
         if (down || module.background) {
-            Theme.roundedRect(context, x, y, width, 20, down ? Theme.CRIMSON : module.bgColor);
+            Draw.round(context, x, y, width, 20, 5, down ? GuiSettings.get().accent : module.bgColor);
         }
-        context.drawCenteredTextWithShadow(client.textRenderer, label, x + width / 2, y + 6, module.color);
+        Draw.text(context, client.textRenderer, label,
+                x + (width - Draw.width(client.textRenderer, label)) / 2, y + 6, module.color);
     }
 }

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Module {
-    public enum Category { COMBAT, CRYSTAL_PVP, MOVEMENT, PLAYER, VISUAL, RENDER, WORLD, UTILITY, HUD, MISC }
+    public enum Category { COMBAT, CRYSTAL_PVP, MOVEMENT, PLAYER, VISUAL, ESP, WORLD, HUD, MISC }
 
     /** Draws a HUD element at (0,0) and returns its {width, height}. */
     public interface Renderer {
@@ -31,6 +31,15 @@ public final class Module {
     public boolean background;
     public int bgColor;
     public boolean rainbow;
+    public String valueName;
+    public String format;
+    public float value;
+    public float min;
+    public float max;
+    public boolean usesColor;
+    private float defaultValue;
+    private int defaultKey = GLFW.GLFW_KEY_UNKNOWN;
+    private int defaultColor = Theme.TEXT;
     public int width = 60;
     public int height = 14;
 
@@ -43,6 +52,7 @@ public final class Module {
         this.defaultX = x;
         this.defaultY = y;
         this.renderer = renderer;
+        this.usesColor = renderer != null;
         reset();
     }
 
@@ -66,13 +76,39 @@ public final class Module {
         if (!enabled) Modules.onDisable(this);
     }
 
-    public void reset() {
-        if (enabled) toggle();
-        key = GLFW.GLFW_KEY_UNKNOWN;
+    /** Adds one adjustable number, shown as a slider. */
+    public Module number(String name, float min, float max, float start, String format) {
+        this.valueName = name;
+        this.min = min;
+        this.max = max;
+        this.value = this.defaultValue = start;
+        this.format = format;
+        return this;
+    }
+
+    public Module colored() {
+        usesColor = true;
+        color = defaultColor = 0xFFFF2E55;
+        return this;
+    }
+
+    public Module bound(int start) {
+        key = defaultKey = start;
+        return this;
+    }
+
+    public void resetLayout() {
         x = defaultX;
         y = defaultY;
         scale = 1.0f;
-        color = Theme.TEXT;
+    }
+
+    public void reset() {
+        if (enabled) toggle();
+        key = defaultKey;
+        value = defaultValue;
+        resetLayout();
+        color = defaultColor;
         background = true;
         bgColor = Theme.HUD_BACKGROUND;
         rainbow = false;

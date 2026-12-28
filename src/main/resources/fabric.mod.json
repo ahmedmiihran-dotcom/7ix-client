@@ -3,8 +3,9 @@
   "id": "sevenix",
   "version": "${version}",
   "name": "Rexcess1ve",
-  "description": "ULTIMATE PVP CLIENT",
+  "description": "Ultimate PvP client in blood red. A clean, fully customisable HUD, smooth zoom, low fire and shield, extended FOV, crystal PvP info and cosmetic effects, all from one menu on Right Shift.",
   "environment": "client",
+  "mixins": ["sevenix.mixins.json"],
   "icon": "assets/sevenix/icon.png",
   "entrypoints": { "client": ["dev.sevenix.SevenixClient"] },
   "depends": {

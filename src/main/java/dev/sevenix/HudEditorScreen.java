@@ -19,8 +19,8 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.drawCenteredTextWithShadow(textRenderer, "Drag to move, scroll to resize, Esc to save",
-                width / 2, height / 2, Theme.TEXT);
+        String help = "Drag to move, scroll to resize, Esc to save";
+        Draw.text(context, textRenderer, help, (width - Draw.width(textRenderer, help)) / 2, height / 2, Theme.TEXT);
         if (client.player == null) return;
         for (Module module : Modules.ALL) {
             if (!module.enabled || module.renderer == null) continue;
