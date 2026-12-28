@@ -23,6 +23,7 @@ public final class Module {
     private final int defaultY;
 
     public boolean enabled;
+    private boolean defaultOn;
     public int key = GLFW.GLFW_KEY_UNKNOWN;
     public int x;
     public int y;
@@ -92,6 +93,11 @@ public final class Module {
         return this;
     }
 
+    public Module onByDefault() {
+        defaultOn = enabled = true;
+        return this;
+    }
+
     public Module bound(int start) {
         key = defaultKey = start;
         return this;
@@ -105,6 +111,7 @@ public final class Module {
 
     public void reset() {
         if (enabled) toggle();
+        enabled = defaultOn;
         key = defaultKey;
         value = defaultValue;
         resetLayout();

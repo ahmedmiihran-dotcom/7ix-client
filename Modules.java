@@ -94,6 +94,7 @@ public final class Modules {
         initExtras();
         initEffects();
         initMore();
+        initLatest();
     }
 
     private static int nextSlot;
@@ -275,6 +276,15 @@ public final class Modules {
                 c -> Waypoints.lines(c, false)));
     }
 
+    private static void initLatest() {
+        effect("blockhl", "Block Highlight", VISUAL, "Animated outline on the block you aim at").colored();
+        effect("smallitems", "Small Items", VISUAL, "Smaller items in your hands")
+                .number("Size", 0.3f, 1f, 0.6f, "%.2f");
+        ALL.add(Module.hud("ukuarmor", "Armor Bar", HUD, "Armor slots beside the hotbar, uku style", -1, -1,
+                ArmorBar::render));
+        effect("mainmenu", "Main Menu", MISC, "Rexcess1ve title screen").onByDefault();
+    }
+
     public static Module get(String id) {
         for (Module module : ALL) {
             if (module.id.equals(id)) return module;
@@ -334,6 +344,11 @@ public final class Modules {
     }
 
     public static void draw(DrawContext context, MinecraftClient client, Module module) {
+        if (module.x < 0) {
+            // Not placed yet: sit just to the right of the hotbar.
+            module.x = client.getWindow().getScaledWidth() / 2 + 98;
+            module.y = client.getWindow().getScaledHeight() - 22;
+        }
         context.getMatrices().pushMatrix();
         context.getMatrices().translate((float) module.x, (float) module.y);
         float pixels = client.getWindow().getScaleFactor();

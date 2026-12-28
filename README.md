@@ -22,22 +22,22 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Smooth Zoom: turn it on, then hold C (changeable).
 - Settings: menu key, size, colour, transparency, glow, HUD editor, profiles, FOV.
 
-## Modules (79)
+## Modules (83)
 - **Combat:** Hit Marker, Target HUD, Armor Status, CPS Counter, ArmorPlus, Smooth Zoom, Custom FOV, Low Fire, Low Shield, No Hurt Camera
 - **Crystal PvP:** Totem Counter, Crystal Counter, Totem Warning, Combat Resources, Nearby Crystals, CrystalRange, SurroundHUD, ObsidianCounter
 - **Movement:** Toggle Sprint, Speed Display, Direction HUD, Coordinates, SprintHUD, FallDistance, JumpStats, MovementTimer, ElytraHUD
 - **Player:** Playtime, Held Item Info, Death Point, PlayerInfo, RotationHUD, FoodHUD, HealthHUD, ExperienceHUD, DurabilityViewer
-- **Visuals:** Custom Crosshair, Fullbright, Loot Beams, View Model, Item Height, Free Look, Own Name Tag, Scoreboard Size, Hide Scoreboard, Hide Effect Icons, Totem Animation, Hand Glow, China Hat, Movement Trails, Jump Circles, Custom Particles
+- **Visuals:** Block Highlight, Small Items, Custom Crosshair, Fullbright, Loot Beams, View Model, Item Height, Free Look, Own Name Tag, Scoreboard Size, Hide Scoreboard, Hide Effect Icons, Totem Animation, Hand Glow, China Hat, Movement Trails, Jump Circles, Custom Particles
 - **ESP:** Item Highlight, Crystal Highlight, Projectile Highlight
 - **World:** Waypoints, WorldTime, WeatherInfo, DayCounter, LightLevel, ChunkInfo
-- **HUD:** FPS Display, Ping Display, Clock, Server Info, Biome Display, Potion Effects, Keystrokes, GapHUD, PearlHUD, PotionCounter, Watermark, ActiveModules, InventoryHUD
-- **Misc:** Tooltips, Reconnect Button, MemoryMonitor, FrameTimeHUD
+- **HUD:** Armor Bar, FPS Display, Ping Display, Clock, Server Info, Biome Display, Potion Effects, Keystrokes, GapHUD, PearlHUD, PotionCounter, Watermark, ActiveModules, InventoryHUD
+- **Misc:** Main Menu, Tooltips, Reconnect Button, MemoryMonitor, FrameTimeHUD
 
 ## Notes
 - Waypoints: `/wp add name`, `/wp remove name`, `/wp clear`.
 - Free Look: enable it, then hold Left Alt. Some servers ban it.
 - Resource packs: Settings > Resource packs.
-- Block overlay is not included yet.
+- The title screen can be turned off under Misc > Main Menu.
 - Totem Animation replaces the vanilla pop; move it in the HUD editor.
 - Click trainer: Settings > Click trainer.
 - ArmorPlus is built in (`/ap on`, `/ap off`). Remove the separate ArmorPlus JAR from `mods`.
@@ -50,12 +50,3 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Some servers restrict FOV changes, zoom, HUD mods or Toggle Sprint. Check the rules first.
 
 Font: Poppins, SIL Open Font License 1.1 (see `licenses/`).
-
-
-## Rexcess1ve custom menu artwork
-
-- Loading screen artwork: `src/main/resources/assets/sevenix/textures/gui/loading.png`
-  - Used by `SplashOverlayMixin`; the progress bar is drawn dynamically over the artwork.
-- Main-menu background artwork: `src/main/resources/assets/sevenix/textures/gui/title_background.png`
-  - Added from the supplied Singleplayer / Multiplayer / Realms reference image for the title-screen design.
-  - This is an artwork asset; the existing project does not yet contain a title-screen mixin that replaces Minecraft's panorama with it.

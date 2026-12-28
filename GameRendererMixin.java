@@ -1,5 +1,6 @@
 package dev.sevenix.mixin;
 
+import dev.sevenix.Extras;
 import dev.sevenix.Module;
 import dev.sevenix.Modules;
 import dev.sevenix.TotemPop;
@@ -39,7 +40,8 @@ public abstract class GameRendererMixin {
         rex$last = now;
         rex$zoom += ((held ? zoom.value : 1f) - rex$zoom) * Math.min(1f, seconds * 12f);
 
-        cir.setReturnValue(Math.min(175f, fov / rex$zoom));
+        Extras.worldFov = Math.min(175f, fov / rex$zoom);
+        cir.setReturnValue(Extras.worldFov);
     }
 
     @Inject(method = "showFloatingItem", at = @At("HEAD"), cancellable = true, require = 0)
