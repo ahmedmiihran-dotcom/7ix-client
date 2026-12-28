@@ -19,6 +19,7 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        Draw.fontScale(client.getWindow().getScaleFactor());
         String help = "Drag to move, scroll to resize, Esc to save";
         Draw.text(context, textRenderer, help, (width - Draw.width(textRenderer, help)) / 2, height / 2, Theme.TEXT);
         if (client.player == null) return;

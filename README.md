@@ -22,23 +22,30 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Smooth Zoom: turn it on, then hold C (changeable).
 - Settings: menu key, size, colour, transparency, glow, HUD editor, profiles, FOV.
 
-## Modules (59)
-- **Combat:** Target HUD, Armor Status, CPS Counter, ArmorPlus, Smooth Zoom, Custom FOV, Low Fire, Low Shield, No Hurt Camera
+## Modules (79)
+- **Combat:** Hit Marker, Target HUD, Armor Status, CPS Counter, ArmorPlus, Smooth Zoom, Custom FOV, Low Fire, Low Shield, No Hurt Camera
 - **Crystal PvP:** Totem Counter, Crystal Counter, Totem Warning, Combat Resources, Nearby Crystals, CrystalRange, SurroundHUD, ObsidianCounter
 - **Movement:** Toggle Sprint, Speed Display, Direction HUD, Coordinates, SprintHUD, FallDistance, JumpStats, MovementTimer, ElytraHUD
-- **Player:** PlayerInfo, RotationHUD, FoodHUD, HealthHUD, ExperienceHUD, DurabilityViewer
-- **Visuals:** China Hat, Movement Trails, Jump Circles, Custom Particles
+- **Player:** Playtime, Held Item Info, Death Point, PlayerInfo, RotationHUD, FoodHUD, HealthHUD, ExperienceHUD, DurabilityViewer
+- **Visuals:** Custom Crosshair, Fullbright, Loot Beams, View Model, Item Height, Free Look, Own Name Tag, Scoreboard Size, Hide Scoreboard, Hide Effect Icons, Totem Animation, Hand Glow, China Hat, Movement Trails, Jump Circles, Custom Particles
 - **ESP:** Item Highlight, Crystal Highlight, Projectile Highlight
-- **World:** WorldTime, WeatherInfo, DayCounter, LightLevel, ChunkInfo
+- **World:** Waypoints, WorldTime, WeatherInfo, DayCounter, LightLevel, ChunkInfo
 - **HUD:** FPS Display, Ping Display, Clock, Server Info, Biome Display, Potion Effects, Keystrokes, GapHUD, PearlHUD, PotionCounter, Watermark, ActiveModules, InventoryHUD
-- **Misc:** MemoryMonitor, FrameTimeHUD
+- **Misc:** Tooltips, Reconnect Button, MemoryMonitor, FrameTimeHUD
 
 ## Notes
+- Waypoints: `/wp add name`, `/wp remove name`, `/wp clear`.
+- Free Look: enable it, then hold Left Alt. Some servers ban it.
+- Resource packs: Settings > Resource packs.
+- Block overlay is not included yet.
+- Totem Animation replaces the vanilla pop; move it in the HUD editor.
+- Click trainer: Settings > Click trainer.
+- ArmorPlus is built in (`/ap on`, `/ap off`). Remove the separate ArmorPlus JAR from `mods`.
 - China Hat, trails, jump circles, particles and highlights are drawn with Minecraft particles.
   China Hat shows in third person.
 - Highlights only mark things in your line of sight.
 - Chunk borders and hitboxes are built into Minecraft: F3+G and F3+B.
-- Not included: Totem Animation, Hand Transparency, Hand Glow, see-through ESP.
+- Not included: Hand Transparency, see-through ESP.
 - Settings are saved in `config/rexcess1ve/`. The internal mod id stays `sevenix`.
 - Some servers restrict FOV changes, zoom, HUD mods or Toggle Sprint. Check the rules first.
 

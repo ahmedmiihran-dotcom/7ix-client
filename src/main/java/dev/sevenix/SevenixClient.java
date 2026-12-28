@@ -22,6 +22,8 @@ public final class SevenixClient implements ClientModInitializer {
         Modules.init();
         Config.migrate();
         Config.load();
+        ArmorAlert.registerCommand();
+        Extras.register();
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.sevenix.gui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
@@ -34,6 +36,8 @@ public final class SevenixClient implements ClientModInitializer {
             handleModuleKeys(client);
             Modules.tick(client);
             Visuals.tick(client);
+            ArmorAlert.tick(client);
+            Extras.tick(client);
         });
 
         HudElementRegistry.addLast(Identifier.of("sevenix", "hud"),
@@ -45,7 +49,7 @@ public final class SevenixClient implements ClientModInitializer {
     private static void handleModuleKeys(MinecraftClient client) {
         for (Module module : Modules.ALL) {
             // The zoom key is held, not toggled.
-            if (module.key == GLFW.GLFW_KEY_UNKNOWN || module.id.equals("zoom")) continue;
+            if (module.key == GLFW.GLFW_KEY_UNKNOWN || module.id.equals("zoom") || module.id.equals("freelook")) continue;
             boolean down = InputUtil.isKeyPressed(client.getWindow(), module.key);
             if (!down) {
                 heldKeys.remove(module);

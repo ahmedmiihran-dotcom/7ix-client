@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.pack.PackScreen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
@@ -78,8 +79,11 @@ public final class ClickGuiScreen extends Screen {
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
         unit = Math.min((width - 8f) / W, (height - 8f) / H) * gui.scale;
         unit = Math.min(unit, Math.min((width - 4f) / W, (height - 4f) / H));
-        originX = (width - W * unit) / 2f;
-        originY = (height - H * unit) / 2f;
+        float pixels = client.getWindow().getScaleFactor();
+        unit = Draw.fontScale(unit * pixels) / pixels;
+        // Start on a whole screen pixel so that letters stay sharp.
+        originX = Math.round((width - W * unit) / 2f * pixels) / pixels;
+        originY = Math.round((height - H * unit) / 2f * pixels) / pixels;
         hits.clear();
         drags.clear();
 
@@ -183,9 +187,11 @@ public final class ClickGuiScreen extends Screen {
             slider(c, 316, y, 126, "Size", String.format(Locale.ROOT, "%.1fx", m.scale),
                     (m.scale - 0.5f) / 2.5f, t -> m.scale = 0.5f + t * 2.5f);
             y += 22;
-            pill(c, 316, y, 61, "Text", !editBackground, () -> editBackground = false);
-            pill(c, 381, y, 61, "Back", editBackground, () -> editBackground = true);
-            y += 17;
+            if (m.usesColor) {
+                pill(c, 316, y, 61, "Text", !editBackground, () -> editBackground = false);
+                pill(c, 381, y, 61, "Back", editBackground, () -> editBackground = true);
+                y += 17;
+            }
         }
         if (m.usesColor) picker(c, m, y);
     }
@@ -287,6 +293,12 @@ public final class ClickGuiScreen extends Screen {
         slider(c, 316, 80, 126, "Transparency", Math.round(gui.transparency * 100) + "%", gui.transparency / 0.6f,
                 t -> gui.transparency = t * 0.6f);
         slider(c, 316, 108, 126, "Glow", Math.round(gui.glow * 100) + "%", gui.glow, t -> gui.glow = t);
+        pill(c, 316, 220, 126, "Resource packs", false, () -> client.setScreen(new PackScreen(
+                client.getResourcePackManager(), manager -> {
+                    client.options.refreshResourcePacks(manager);
+                    client.setScreen(this);
+                }, client.getResourcePackDir(), Text.translatable("resourcePack.title"))));
+        pill(c, 316, 240, 126, "Click trainer", false, () -> client.setScreen(new ClickTrainerScreen(this)));
         pill(c, 316, 260, 126, "Reset to Blood Red", false, () -> gui.accent = 0xFFFF2E55);
     }
 

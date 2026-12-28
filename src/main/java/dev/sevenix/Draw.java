@@ -11,9 +11,27 @@ import net.minecraft.util.Identifier;
 /** Smooth shapes, icons and text backed by high resolution textures and a TTF font. */
 public final class Draw {
     private static final Identifier CIRCLE = Identifier.of("sevenix", "textures/gui/circle.png");
-    private static final Style FONT = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("sevenix", "ui")));
+    private static final Style[] FONTS = new Style[33];
+    private static Style font;
+
+    static {
+        for (int q = 4; q < FONTS.length; q++) {
+            FONTS[q] = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("sevenix", "ui_" + q)));
+        }
+        font = FONTS[8];
+    }
 
     private Draw() {}
+
+    /**
+     * Picks the font rasterised for this many screen pixels per unit and returns the
+     * exact ratio to draw at. Minecraft does not smooth font textures, so the two must match.
+     */
+    public static float fontScale(float pixelsPerUnit) {
+        int q = Math.max(4, Math.min(FONTS.length - 1, (int) (pixelsPerUnit * 4f + 0.01f)));
+        font = FONTS[q];
+        return q / 4f;
+    }
 
     public static void round(DrawContext c, int x, int y, int w, int h, int radius, int color) {
         int r = Math.min(radius, Math.min(w, h) / 2);
@@ -38,7 +56,7 @@ public final class Draw {
     }
 
     private static Text styled(String value) {
-        return Text.literal(value).setStyle(FONT);
+        return Text.literal(value).setStyle(font);
     }
 
     public static int width(TextRenderer font, String value) {

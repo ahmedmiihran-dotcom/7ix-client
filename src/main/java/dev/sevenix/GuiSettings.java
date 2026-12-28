@@ -14,6 +14,8 @@ public final class GuiSettings {
     public float scale = 1.0f;
     public float transparency = 0f;
     public float glow = 0.6f;
+    public float bestCps = 0f;
+    public long playSeconds = 0;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("rexcess1ve").resolve("gui.json");

@@ -49,6 +49,16 @@ public final class Visuals {
             }
         }
 
+        Module beams = Modules.get("lootbeams");
+        if (beams.enabled && age % 5 == 0) {
+            for (Entity entity : client.world.getEntities()) {
+                if (!(entity instanceof ItemEntity) || !client.player.canSee(entity)) continue;
+                for (double h = 0.4; h < 2.4; h += 0.25) {
+                    dust(client, beams, entity.getX(), entity.getY() + h, entity.getZ());
+                }
+            }
+        }
+
         if (age % 4 != 0) return;
         Module items = Modules.get("itemhl");
         Module crystals = Modules.get("crystalhl");

@@ -2,11 +2,14 @@ package dev.sevenix.mixin;
 
 import dev.sevenix.Module;
 import dev.sevenix.Modules;
+import dev.sevenix.TotemPop;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,6 +40,14 @@ public abstract class GameRendererMixin {
         rex$zoom += ((held ? zoom.value : 1f) - rex$zoom) * Math.min(1f, seconds * 12f);
 
         cir.setReturnValue(Math.min(175f, fov / rex$zoom));
+    }
+
+    @Inject(method = "showFloatingItem", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rex$totem(ItemStack floatingItem, CallbackInfo ci) {
+        if (floatingItem.isOf(Items.TOTEM_OF_UNDYING) && Modules.get("totemanim").enabled) {
+            TotemPop.trigger();
+            ci.cancel();
+        }
     }
 
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true, require = 0)

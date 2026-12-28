@@ -93,6 +93,7 @@ public final class Modules {
         ALL.add(Module.hud("keys", "Keystrokes", HUD, "WASD, jump and mouse buttons", 300, 120, Modules::keystrokes));
         initExtras();
         initEffects();
+        initMore();
     }
 
     private static int nextSlot;
@@ -114,15 +115,8 @@ public final class Modules {
     }
 
     private static void initExtras() {
-        add("armorwarn", "ArmorPlus", COMBAT, "Warns when armor is nearly broken", c -> {
-            for (EquipmentSlot slot : ARMOR) {
-                ItemStack s = c.player.getEquippedStack(slot);
-                if (s.isDamageable() && (s.getMaxDamage() - s.getDamage()) * 5 <= s.getMaxDamage()) {
-                    return List.of("LOW ARMOR DURABILITY");
-                }
-            }
-            return List.of();
-        });
+        add("armorwarn", "ArmorPlus", COMBAT, "Alerts for low armor and last totem",
+                c -> ArmorAlert.armorLow(c) ? List.of("LOW ARMOR DURABILITY") : List.of());
         add("nearcrystals", "Nearby Crystals", CRYSTAL_PVP, "End crystals within 12 blocks",
                 c -> List.of("Nearby crystals " + crystalsNear(c).size()));
         add("crystalrange", "CrystalRange", CRYSTAL_PVP, "Distance to the closest crystal", c -> {
@@ -228,6 +222,7 @@ public final class Modules {
     }
 
     private static void initEffects() {
+        get("armorwarn").number("Warn below", 5f, 50f, 25f, "%.0f%%");
         effect("zoom", "Smooth Zoom", COMBAT, "Hold the key to zoom").number("Zoom level", 1.5f, 10f, 4f, "%.1fx")
                 .bound(GLFW.GLFW_KEY_C);
         effect("fov", "Custom FOV", COMBAT, "Field of view beyond the vanilla limit")
@@ -235,6 +230,11 @@ public final class Modules {
         effect("lowfire", "Low Fire", COMBAT, "Lowers the burning overlay").number("Lower by", 0.05f, 0.6f, 0.3f, "%.2f");
         effect("lowshield", "Low Shield", COMBAT, "Lowers your shield").number("Lower by", 0.05f, 0.6f, 0.2f, "%.2f");
         toggleModule("nohurtcam", "No Hurt Camera", COMBAT, "Stops the camera tilting when hit");
+        Module totem = Module.hud("totemanim", "Totem Animation", VISUAL,
+                "Small movable totem pop", 300, 80, TotemPop::render);
+        totem.usesColor = false;
+        ALL.add(totem);
+        toggleModule("handglow", "Hand Glow", VISUAL, "Keeps your hand and held item fully lit");
         effect("chinahat", "China Hat", VISUAL, "Cone above your head in third person")
                 .number("Radius", 0.3f, 1.2f, 0.6f, "%.1f").colored();
         effect("trails", "Movement Trails", VISUAL, "Coloured trail while moving").colored();
@@ -245,6 +245,34 @@ public final class Modules {
         effect("itemhl", "Item Highlight", ESP, "Marks dropped items you can see").colored();
         effect("crystalhl", "Crystal Highlight", ESP, "Marks end crystals you can see").colored();
         effect("projectilehl", "Projectile Highlight", ESP, "Marks projectiles you can see").colored();
+    }
+
+    private static void initMore() {
+        effect("hitmarker", "Hit Marker", COMBAT, "Marks the crosshair when you attack").colored();
+        effect("crosshair", "Custom Crosshair", VISUAL, "Your own crosshair").number("Length", 2f, 12f, 5f, "%.0f")
+                .colored();
+        toggleModule("fullbright", "Fullbright", VISUAL, "See clearly in the dark");
+        effect("lootbeams", "Loot Beams", VISUAL, "Beams above dropped items you can see").colored();
+        effect("viewmodel", "View Model", VISUAL, "Pushes held items further away or closer")
+                .number("Distance", -0.3f, 0.6f, 0.15f, "%.2f");
+        effect("itemheight", "Item Height", VISUAL, "Raises or lowers held items")
+                .number("Height", -0.4f, 0.4f, -0.1f, "%.2f");
+        effect("freelook", "Free Look", VISUAL, "Hold the key to look around").bound(GLFW.GLFW_KEY_LEFT_ALT);
+        toggleModule("ownname", "Own Name Tag", VISUAL, "Shows your name in third person");
+        effect("scoreboard", "Scoreboard Size", VISUAL, "Resizes the scoreboard")
+                .number("Size", 0.5f, 1.5f, 0.8f, "%.1fx");
+        toggleModule("hidescoreboard", "Hide Scoreboard", VISUAL, "Removes the scoreboard");
+        toggleModule("hideeffects", "Hide Effect Icons", VISUAL, "Hides the potion icons at the top");
+        toggleModule("tooltips", "Tooltips", MISC, "Adds durability to item tooltips");
+        toggleModule("reconnect", "Reconnect Button", MISC, "Rejoin from the disconnect screen");
+        ALL.add(Module.text("playtime", "Playtime", PLAYER, "Time played this session and in total", 400, 20,
+                c -> Extras.playtime()));
+        ALL.add(Module.text("helditem", "Held Item Info", PLAYER, "Name and durability of your item", 400, 50,
+                Extras::heldItem));
+        ALL.add(Module.text("deathpoint", "Death Point", PLAYER, "Way back to where you last died", 400, 80,
+                c -> Waypoints.lines(c, true)));
+        ALL.add(Module.text("waypoints", "Waypoints", WORLD, "Saved places: /wp add name", 400, 100,
+                c -> Waypoints.lines(c, false)));
     }
 
     public static Module get(String id) {
@@ -308,7 +336,9 @@ public final class Modules {
     public static void draw(DrawContext context, MinecraftClient client, Module module) {
         context.getMatrices().pushMatrix();
         context.getMatrices().translate((float) module.x, (float) module.y);
-        context.getMatrices().scale(module.scale, module.scale);
+        float pixels = client.getWindow().getScaleFactor();
+        float scale = Draw.fontScale(module.scale * pixels) / pixels;
+        context.getMatrices().scale(scale, scale);
         int chosen = module.color;
         if (module.rainbow) {
             float hue = (System.currentTimeMillis() % 4000L) / 4000f;
