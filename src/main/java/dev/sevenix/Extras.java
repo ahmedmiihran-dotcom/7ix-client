@@ -32,6 +32,7 @@ public final class Extras {
     public static boolean freeLooking;
     public static float lookYaw;
     public static float lookPitch;
+    public static float worldFov;
 
     private static Perspective previous;
     private static ServerInfo lastServer;
@@ -57,6 +58,7 @@ public final class Extras {
             } else {
                 vanilla.render(context, counter);
             }
+            BlockHighlight.render(context, counter);
             if (Modules.get("hitmarker").enabled && System.currentTimeMillis() - hitAt < 250) hitMarker(context);
         });
         HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, vanilla -> (context, counter) -> {
@@ -121,6 +123,9 @@ public final class Extras {
 
     public static void tick(MinecraftClient client) {
         freeLook(client);
+        if (client.currentScreen instanceof TitleScreen && Modules.get("mainmenu").enabled) {
+            client.setScreen(new RexTitleScreen());
+        }
         if (client.player == null || client.world == null) return;
 
         sessionTicks++;

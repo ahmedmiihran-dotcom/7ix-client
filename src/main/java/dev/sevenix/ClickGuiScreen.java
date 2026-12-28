@@ -10,7 +10,6 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.pack.PackScreen;
-import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -128,7 +127,7 @@ public final class ClickGuiScreen extends Screen {
         text(c, search.isEmpty() ? label(category) : "Results", 44, 12, WHITE);
         text(c, notice.isEmpty() ? "Right-click a card for settings" : notice, 44, 28, MUTED);
         Draw.round(c, 180, 9, 116, 17, 8, CARD);
-        text(c, search.isEmpty() ? "Search modules" : Draw.trim(font(), search, 88) + "_", 189, 13,
+        text(c, search.isEmpty() ? "Type to search" : Draw.trim(font(), search, 88) + "_", 189, 13,
                 search.isEmpty() ? MUTED : WHITE);
         if (!search.isEmpty()) {
             text(c, "x", 284, 13, WHITE);
@@ -441,6 +440,16 @@ public final class ClickGuiScreen extends Screen {
             scrollRow = 0;
             return true;
         }
+        // Search reads key presses directly, so it does not depend on text input events.
+        char typed = key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z ? (char) ('a' + key - GLFW.GLFW_KEY_A)
+                : key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9 ? (char) ('0' + key - GLFW.GLFW_KEY_0)
+                : key == GLFW.GLFW_KEY_SPACE ? ' ' : 0;
+        if (typed != 0 && search.length() < 24) {
+            search += typed;
+            settingsTab = false;
+            scrollRow = 0;
+            return true;
+        }
         return super.keyPressed(input);
     }
 
@@ -450,15 +459,6 @@ public final class ClickGuiScreen extends Screen {
             if (other != changed && other.key == changed.key) return "Key also used by " + other.name;
         }
         return "";
-    }
-
-    @Override
-    public boolean charTyped(CharInput input) {
-        if (binding == null && !bindingMenu && !settingsTab && search.length() < 24) {
-            search += input.asString();
-            scrollRow = 0;
-        }
-        return true;
     }
 
     private void save() {

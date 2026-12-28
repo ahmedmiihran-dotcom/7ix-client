@@ -26,22 +26,21 @@ public abstract class SplashOverlayMixin {
         int height = context.getScaledWindowHeight();
         context.fill(0, 0, width, height, alpha << 24 | 0x050203);
 
-        // Artwork size in texture pixels.
-        int texW = 864;
-        int texH = 1256;
-        int h = height;
-        int w = h * texW / texH;
+        // Cover the window with the artwork and fill its painted bar with real progress.
+        float scale = Math.max(width / 1672f, height / 941f);
+        int w = Math.round(1672 * scale);
+        int h = Math.round(941 * scale);
         int x = (width - w) / 2;
+        int y = (height - h) / 2;
         context.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("sevenix", "textures/gui/loading.png"),
-                x, 0, 0, 0, w, h, texW, texH, texW, texH, alpha << 24 | 0xFFFFFF);
+                x, y, 0, 0, w, h, 1672, 941, 1672, 941, alpha << 24 | 0xFFFFFF);
 
-        // The bar sits where the artwork drew its own.
-        int left = x + w * 21 / 100;
-        int right = x + w * 80 / 100;
-        int top = h * 81 / 100;
-        int bottom = h * 84 / 100;
-        context.fill(left, top, right, bottom, alpha << 24 | 0x1A0A0D);
-        context.fill(left + 1, top + 1, left + 1 + Math.round((right - left - 2) * Math.min(1f, progress)),
-                bottom - 1, alpha << 24 | 0xE00035);
+        int left = x + Math.round(543 * scale);
+        int right = x + Math.round(1132 * scale);
+        int top = y + Math.round(750 * scale);
+        int bottom = y + Math.round(768 * scale);
+        context.fill(left, top, right, bottom, alpha << 24 | 0x14060A);
+        context.fill(left, top, left + Math.round((right - left) * Math.min(1f, progress)), bottom,
+                alpha << 24 | 0xE00035);
     }
 }
