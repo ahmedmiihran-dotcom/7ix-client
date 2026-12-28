@@ -1,4 +1,4 @@
-# Rexcess1ve 1.0.0
+# Rexcess1ve 2.0.0-beta.1
 
 **Ultimate PvP client in blood red.** A clean, fully customisable HUD, smooth zoom, low fire and shield,
 extended FOV, crystal PvP info and cosmetic effects, all from one menu on Right Shift.
@@ -9,7 +9,7 @@ Minecraft 1.21.11, Fabric, Java 21.
 
 ## Get the JAR
 1. Upload the contents of this folder, including `.github`, to a GitHub repository.
-2. Open **Actions**, open the run, download `rexcess1ve-jar` and use `rexcess1ve-1.0.0.jar`.
+2. Open **Actions**, open the run, download `rexcess1ve-jar` and use `rexcess1ve-2.0.0-beta.1.jar`.
 
 Or build locally with JDK 21: `./gradlew build`.
 
@@ -22,18 +22,19 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Smooth Zoom: turn it on, then hold C (changeable).
 - Settings: menu key, size, colour, transparency, glow, HUD editor, profiles, FOV.
 
-## Modules (83)
-- **Combat:** Hit Marker, Target HUD, Armor Status, CPS Counter, ArmorPlus, Smooth Zoom, Custom FOV, Low Fire, Low Shield, No Hurt Camera
+## Modules (97)
+- **Combat:** Target HUD, Armor Status, CPS Counter, Item Cooldowns, ArmorPlus, Combo Counter, Hit Distance, Combat Timer, Low Health Warning, Shield Status, Custom Hitboxes, Smooth Zoom, Custom FOV, Low Fire, Low Shield, No Hurt Camera, Hit Marker
 - **Crystal PvP:** Totem Counter, Crystal Counter, Totem Warning, Combat Resources, Nearby Crystals, CrystalRange, SurroundHUD, ObsidianCounter
-- **Movement:** Toggle Sprint, Speed Display, Direction HUD, Coordinates, SprintHUD, FallDistance, JumpStats, MovementTimer, ElytraHUD
-- **Player:** Playtime, Held Item Info, Death Point, PlayerInfo, RotationHUD, FoodHUD, HealthHUD, ExperienceHUD, DurabilityViewer
-- **Visuals:** Block Highlight, Small Items, Custom Crosshair, Fullbright, Loot Beams, View Model, Item Height, Free Look, Own Name Tag, Scoreboard Size, Hide Scoreboard, Hide Effect Icons, Totem Animation, Hand Glow, China Hat, Movement Trails, Jump Circles, Custom Particles
-- **ESP:** Item Highlight, Crystal Highlight, Projectile Highlight
-- **World:** Waypoints, WorldTime, WeatherInfo, DayCounter, LightLevel, ChunkInfo
-- **HUD:** Armor Bar, FPS Display, Ping Display, Clock, Server Info, Biome Display, Potion Effects, Keystrokes, GapHUD, PearlHUD, PotionCounter, Watermark, ActiveModules, InventoryHUD
-- **Misc:** Main Menu, Tooltips, Reconnect Button, MemoryMonitor, FrameTimeHUD
+- **Movement:** Toggle Sprint, Speed Display, Direction HUD, Coordinates, SprintHUD, FallDistance, JumpStats, MovementTimer, ElytraHUD, Vertical Speed
+- **Player:** PlayerInfo, RotationHUD, FoodHUD, HealthHUD, ExperienceHUD, DurabilityViewer, Death Counter, Shift Drag, Playtime, Held Item Info, Death Point
+- **Visuals:** Totem Animation, Hand Glow, China Hat, Movement Trails, Jump Circles, Hit Particles, Custom Particles, Custom Crosshair, Fullbright, Loot Beams, View Model, Item Height, Free Look, Own Name Tag, Scoreboard Size, Hide Scoreboard, Hide Effect Icons, Block Highlight, Small Items
+- **Highlights:** Item Highlight, Crystal Highlight, Projectile Highlight
+- **World:** WorldTime, WeatherInfo, DayCounter, LightLevel, ChunkInfo, Coordinate Converter, Block Information, Entity Information, Waypoints
+- **HUD:** FPS Display, Ping Display, Clock, Server Info, Biome Display, Potion Effects, Keystrokes, GapHUD, PearlHUD, PotionCounter, Watermark, ActiveModules, InventoryHUD, Armor Bar
+- **Misc:** MemoryMonitor, FrameTimeHUD, Tooltips, Reconnect Button, Command Keys, Main Menu
 
 ## Notes
+- Command Keys: `/ck add /spawn`, then press a key. `/ck list`, `/ck remove 1`.
 - Waypoints: `/wp add name`, `/wp remove name`, `/wp clear`.
 - Free Look: enable it, then hold Left Alt. Some servers ban it.
 - Resource packs: Settings > Resource packs.
@@ -41,8 +42,11 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Totem Animation replaces the vanilla pop; move it in the HUD editor.
 - Click trainer: Settings > Click trainer.
 - ArmorPlus is built in (`/ap on`, `/ap off`). Remove the separate ArmorPlus JAR from `mods`.
-- China Hat, trails, jump circles, particles and highlights are drawn with Minecraft particles.
-  China Hat shows in third person.
+- China Hat (third person), trails, jump circles, hit particles and hitboxes are drawn as smooth shapes,
+  hidden behind blocks. Custom Particles and highlights use Minecraft particles.
+- Custom Hitboxes only changes the outline, not the size of anything, and skips invisible entities.
+- Shift Drag covers the shift-and-drag part of Mouse Tweaks. For the rest, install Mouse Tweaks.
+- Account switching is not built in. Install In-Game Account Switcher next to this mod.
 - Highlights only mark things in your line of sight.
 - Chunk borders and hitboxes are built into Minecraft: F3+G and F3+B.
 - Not included: Hand Transparency, see-through ESP.
