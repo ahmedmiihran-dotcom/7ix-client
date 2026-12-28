@@ -50,3 +50,12 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Some servers restrict FOV changes, zoom, HUD mods or Toggle Sprint. Check the rules first.
 
 Font: Poppins, SIL Open Font License 1.1 (see `licenses/`).
+
+
+## Rexcess1ve custom menu artwork
+
+- Loading screen artwork: `src/main/resources/assets/sevenix/textures/gui/loading.png`
+  - Used by `SplashOverlayMixin`; the progress bar is drawn dynamically over the artwork.
+- Main-menu background artwork: `src/main/resources/assets/sevenix/textures/gui/title_background.png`
+  - Added from the supplied Singleplayer / Multiplayer / Realms reference image for the title-screen design.
+  - This is an artwork asset; the existing project does not yet contain a title-screen mixin that replaces Minecraft's panorama with it.
