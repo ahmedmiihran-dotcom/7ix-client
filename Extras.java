@@ -46,9 +46,14 @@ public final class Extras {
 
     public static void register() {
         Waypoints.registerCommand();
+        CommandKeys.registerCommand();
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient()) hitAt = System.currentTimeMillis();
+            if (world.isClient()) {
+                hitAt = System.currentTimeMillis();
+                Fx.hit(entity);
+                Stats.hit(entity);
+            }
             return ActionResult.PASS;
         });
 
@@ -59,6 +64,7 @@ public final class Extras {
                 vanilla.render(context, counter);
             }
             BlockHighlight.render(context, counter);
+            Fx.render(context, counter);
             if (Modules.get("hitmarker").enabled && System.currentTimeMillis() - hitAt < 250) hitMarker(context);
         });
         HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, vanilla -> (context, counter) -> {
@@ -123,6 +129,7 @@ public final class Extras {
 
     public static void tick(MinecraftClient client) {
         freeLook(client);
+        CommandKeys.tick(client);
         if (client.currentScreen instanceof TitleScreen && Modules.get("mainmenu").enabled) {
             client.setScreen(new RexTitleScreen());
         }

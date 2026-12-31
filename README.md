@@ -22,8 +22,8 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Smooth Zoom: turn it on, then hold C (changeable).
 - Settings: menu key, size, colour, transparency, glow, HUD editor, profiles, FOV.
 
-## Modules (97)
-- **Combat:** Target HUD, Armor Status, CPS Counter, Item Cooldowns, ArmorPlus, Combo Counter, Hit Distance, Combat Timer, Low Health Warning, Shield Status, Custom Hitboxes, Smooth Zoom, Custom FOV, Low Fire, Low Shield, No Hurt Camera, Hit Marker
+## Modules (99)
+- **Combat:** Target HUD, Armor Status, CPS Counter, Item Cooldowns, ArmorPlus, Combo Counter, Hit Distance, Combat Timer, Low Health Warning, Shield Status, Custom Hitboxes, Fight Report, Smooth Zoom, Custom FOV, Low Fire, Low Shield, No Hurt Camera, Hit Marker
 - **Crystal PvP:** Totem Counter, Crystal Counter, Totem Warning, Combat Resources, Nearby Crystals, CrystalRange, SurroundHUD, ObsidianCounter
 - **Movement:** Toggle Sprint, Speed Display, Direction HUD, Coordinates, SprintHUD, FallDistance, JumpStats, MovementTimer, ElytraHUD, Vertical Speed
 - **Player:** PlayerInfo, RotationHUD, FoodHUD, HealthHUD, ExperienceHUD, DurabilityViewer, Death Counter, Shift Drag, Playtime, Held Item Info, Death Point
@@ -31,9 +31,12 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - **Highlights:** Item Highlight, Crystal Highlight, Projectile Highlight
 - **World:** WorldTime, WeatherInfo, DayCounter, LightLevel, ChunkInfo, Coordinate Converter, Block Information, Entity Information, Waypoints
 - **HUD:** FPS Display, Ping Display, Clock, Server Info, Biome Display, Potion Effects, Keystrokes, GapHUD, PearlHUD, PotionCounter, Watermark, ActiveModules, InventoryHUD, Armor Bar
-- **Misc:** MemoryMonitor, FrameTimeHUD, Tooltips, Reconnect Button, Command Keys, Main Menu
+- **Misc:** MemoryMonitor, FrameTimeHUD, Smooth Scroll, Tooltips, Reconnect Button, Command Keys, Main Menu
 
 ## Notes
+- Custom Buttons (Misc) tints buttons and sliders everywhere; right-click it to pick the colour.
+- Smooth Scroll covers vanilla lists. Fight Report appears for 10 seconds, 15 seconds after a fight.
+- Voice chat is not built in. Install Simple Voice Chat; the server needs it too.
 - Command Keys: `/ck add /spawn`, then press a key. `/ck list`, `/ck remove 1`.
 - Waypoints: `/wp add name`, `/wp remove name`, `/wp clear`.
 - Free Look: enable it, then hold Left Alt. Some servers ban it.
@@ -46,7 +49,8 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
   hidden behind blocks. Custom Particles and highlights use Minecraft particles.
 - Custom Hitboxes only changes the outline, not the size of anything, and skips invisible entities.
 - Shift Drag covers the shift-and-drag part of Mouse Tweaks. For the rest, install Mouse Tweaks.
-- Account switching is not built in. Install In-Game Account Switcher next to this mod.
+- In-Game Account Switcher by VidTu (LGPL-3.0-or-later) is bundled; open it with Accounts on the
+  title screen. Source: https://modrinth.com/mod/in-game-account-switcher
 - Highlights only mark things in your line of sight.
 - Chunk borders and hitboxes are built into Minecraft: F3+G and F3+B.
 - Not included: Hand Transparency, see-through ESP.

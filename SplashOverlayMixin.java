@@ -1,9 +1,10 @@
 package dev.sevenix.mixin;
 
-import net.minecraft.client.gl.RenderPipelines;
+import dev.sevenix.Brand;
+import dev.sevenix.Draw;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.SplashOverlay;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Draws the Rexcess1ve artwork and a live progress bar over the vanilla loading screen. */
+/** Draws the Rexcess1ve mark and a live progress bar over the vanilla loading screen. */
 @Mixin(SplashOverlay.class)
 public abstract class SplashOverlayMixin {
     @Shadow private float progress;
@@ -24,23 +25,32 @@ public abstract class SplashOverlayMixin {
         if (alpha < 8) return;
         int width = context.getScaledWindowWidth();
         int height = context.getScaledWindowHeight();
-        context.fill(0, 0, width, height, alpha << 24 | 0x050203);
+        float pixels = MinecraftClient.getInstance().getWindow().getScaleFactor();
+        int w = Math.round(width * pixels);
+        int h = Math.round(height * pixels);
+        float k = Math.min(w / 1280f, h / 720f);
+        int a = alpha << 24;
 
-        // Cover the window with the artwork and fill its painted bar with real progress.
-        float scale = Math.max(width / 1672f, height / 941f);
-        int w = Math.round(1672 * scale);
-        int h = Math.round(941 * scale);
-        int x = (width - w) / 2;
-        int y = (height - h) / 2;
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("sevenix", "textures/gui/loading.png"),
-                x, y, 0, 0, w, h, 1672, 941, 1672, 941, alpha << 24 | 0xFFFFFF);
+        context.getMatrices().pushMatrix();
+        context.getMatrices().scale(1f / pixels, 1f / pixels);
+        context.fill(0, 0, w, h, a | Brand.BG);
+        Brand.background(context, "loading_bg", w, h, a | 0xFFFFFF);
+        Brand.embers(context, 0, h / 3, w, h * 2 / 3, 36, alpha / 2);
+        Brand.mark(context, w / 2, h / 2 - Math.round(95 * k), Math.round(150 * k), a | Brand.RED);
+        int word = Math.round(54 * k);
+        Brand.wordmark(context, (w - Brand.wordmarkWidth(word)) / 2, h / 2 - Math.round(2 * k), word, a | Brand.WHITE);
 
-        int left = x + Math.round(543 * scale);
-        int right = x + Math.round(1132 * scale);
-        int top = y + Math.round(750 * scale);
-        int bottom = y + Math.round(768 * scale);
-        context.fill(left, top, right, bottom, alpha << 24 | 0x14060A);
-        context.fill(left, top, left + Math.round((right - left) * Math.min(1f, progress)), bottom,
-                alpha << 24 | 0xE00035);
+        // The bar and number follow the game's own reload progress.
+        float shown = reloadCompleteTime > -1L ? 1f : Math.max(0f, Math.min(1f, progress));
+        int left = w / 2 - Math.round(200 * k);
+        int length = Math.round(400 * k);
+        int top = h / 2 + Math.round(120 * k);
+        int thick = Math.max(4, Math.round(12 * k));
+        Draw.round(context, left, top, length, thick, thick / 2, (alpha * 150 / 255) << 24);
+        int filled = Math.round(length * shown);
+        if (filled >= thick) Draw.round(context, left, top, filled, thick, thick / 2, a | Brand.RED);
+        Brand.percent(context, (int) (shown * 100), w / 2, top + thick + Math.round(14 * k), Math.round(28 * k),
+                a | 0xDCCDD0);
+        context.getMatrices().popMatrix();
     }
 }

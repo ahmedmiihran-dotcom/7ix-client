@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
@@ -90,11 +91,14 @@ public final class Modules {
                 c -> List.of("Biome " + c.world.getBiome(c.player.getBlockPos()).getKey()
                         .map(k -> k.getValue().getPath()).orElse("unknown"))));
         ALL.add(Module.hud("potions", "Potion Effects", HUD, "Active effects and time left", 300, 40, Modules::potions));
+        ALL.add(Module.hud("cooldowns", "Item Cooldowns", COMBAT, "Pearls and other items on cooldown", 200, 180,
+                Modules::cooldowns));
         ALL.add(Module.hud("keys", "Keystrokes", HUD, "WASD, jump and mouse buttons", 300, 120, Modules::keystrokes));
         initExtras();
         initEffects();
         initMore();
         initLatest();
+        initOverhaul();
     }
 
     private static int nextSlot;
@@ -194,6 +198,27 @@ public final class Modules {
                 c -> List.of(format("Frame %.1f ms", frameMs)));
     }
 
+    private static void initOverhaul() {
+        add("combo", "Combo Counter", COMBAT, "Hits in a row without being hit", Stats::combo);
+        add("hitdistance", "Hit Distance", COMBAT, "How far your last hit was", Stats::distance);
+        add("combattimer", "Combat Timer", COMBAT, "Counts down after a fight", Stats::combatTimer);
+        add("lowhealth", "Low Health Warning", COMBAT, "Warns at four hearts", Stats::lowHealth);
+        add("shieldstatus", "Shield Status", COMBAT, "Ready, up or disabled", Stats::shield);
+        add("deathcounter", "Death Counter", PLAYER, "Deaths this session", Stats::deaths);
+        add("verticalspeed", "Vertical Speed", MOVEMENT, "Rise and fall speed", Stats::verticalSpeed);
+        add("nethercoords", "Coordinate Converter", WORLD, "Matching Nether or Overworld spot", Stats::netherCoords);
+        add("blockinfo", "Block Information", WORLD, "Block under your crosshair", Stats::blockInfo);
+        add("entityinfo", "Entity Information", WORLD, "Entity under your crosshair", Stats::entityInfo);
+        effect("hitboxes", "Custom Hitboxes", COMBAT, "Coloured outlines on entities you can see")
+                .number("Line width", 1f, 6f, 2f, "%.0f").colored();
+        toggleModule("smoothscroll", "Smooth Scroll", MISC, "Glides through server, world and option lists");
+        ALL.add(Module.hud("fightreport", "Fight Report", COMBAT, "Summary card after each fight", 300, 120,
+                Stats::report));
+        effect("custombuttons", "Custom Buttons", MISC, "Recolour every button in the game")
+                .number("Strength", 10f, 80f, 45f, "%.0f%%").colored();
+        toggleModule("shiftdrag", "Shift Drag", PLAYER, "Shift and drag to move many stacks");
+    }
+
     private static List<EndCrystalEntity> crystalsNear(MinecraftClient client) {
         return client.world.getEntitiesByClass(EndCrystalEntity.class,
                 client.player.getBoundingBox().expand(12), e -> true);
@@ -241,6 +266,8 @@ public final class Modules {
         effect("trails", "Movement Trails", VISUAL, "Coloured trail while moving").colored();
         effect("jumpcircles", "Jump Circles", VISUAL, "Ring where you jump")
                 .number("Radius", 0.4f, 2f, 0.9f, "%.1f").colored();
+        effect("hitparticles", "Hit Particles", VISUAL, "Glowing sparks when you hit something")
+                .number("Amount", 4f, 30f, 14f, "%.0f").colored();
         effect("particles", "Custom Particles", VISUAL, "Coloured dust around you")
                 .number("Amount", 1f, 8f, 2f, "%.0f").colored();
         effect("itemhl", "Item Highlight", ESP, "Marks dropped items you can see").colored();
@@ -282,6 +309,7 @@ public final class Modules {
                 .number("Size", 0.3f, 1f, 0.6f, "%.2f");
         ALL.add(Module.hud("ukuarmor", "Armor Bar", HUD, "Armor slots beside the hotbar, uku style", -1, -1,
                 ArmorBar::render));
+        effect("commandkeys", "Command Keys", MISC, "Run commands with a key: /ck add").onByDefault();
         effect("mainmenu", "Main Menu", MISC, "Rexcess1ve title screen").onByDefault();
     }
 
@@ -439,17 +467,49 @@ public final class Modules {
     }
 
     private static int[] potions(DrawContext context, MinecraftClient client, Module module) {
-        List<String> lines = new ArrayList<>();
+        int y = 0;
+        int width = 120;
         for (StatusEffectInstance effect : client.player.getStatusEffects()) {
-            String time = "inf";
+            String name = effect.getEffectType().value().getName().getString();
+            if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
+            String time = "\u221e";
+            boolean ending = false;
             if (!effect.isInfinite()) {
                 int seconds = effect.getDuration() / 20;
                 time = String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+                ending = seconds < 10;
             }
-            lines.add(effect.getEffectType().value().getName().getString()
-                    + " " + (effect.getAmplifier() + 1) + "  " + time);
+            if (module.background) Draw.round(context, 0, y, width, 18, 5, module.bgColor);
+            int swatch = 0xFF000000 | effect.getEffectType().value().getColor();
+            Draw.round(context, 4, y + 4, 3, 10, 1, swatch);
+            Draw.text(context, client.textRenderer, Draw.trim(client.textRenderer, name, 76), 12, y + 5, module.color);
+            Draw.text(context, client.textRenderer, time, width - 5 - Draw.width(client.textRenderer, time), y + 5,
+                    ending ? Theme.BLOOD : Theme.SECONDARY_TEXT);
+            y += 20;
         }
-        return drawLines(context, client, module, lines);
+        return new int[] {y == 0 ? 0 : width, y};
+    }
+
+    private static int[] cooldowns(DrawContext context, MinecraftClient client, Module module) {
+        List<ItemStack> shown = new ArrayList<>();
+        List<Float> left = new ArrayList<>();
+        PlayerInventory inventory = client.player.getInventory();
+        for (int slot = 0; slot <= 9; slot++) {
+            ItemStack stack = slot < 9 ? inventory.getStack(slot) : client.player.getOffHandStack();
+            if (stack.isEmpty() || shown.stream().anyMatch(other -> other.isOf(stack.getItem()))) continue;
+            float progress = client.player.getItemCooldownManager().getCooldownProgress(stack, 0f);
+            if (progress <= 0f) continue;
+            shown.add(stack);
+            left.add(progress);
+        }
+        for (int i = 0; i < shown.size(); i++) {
+            int x = i * 24;
+            if (module.background) Draw.round(context, x, 0, 22, 26, 5, module.bgColor);
+            context.drawItem(shown.get(i), x + 3, 3);
+            context.fill(x + 3, 22, x + 19, 24, 0x60000000);
+            context.fill(x + 3, 22, x + 3 + Math.round(16 * left.get(i)), 24, module.color);
+        }
+        return new int[] {shown.size() * 24, shown.isEmpty() ? 0 : 26};
     }
 
     private static int[] keystrokes(DrawContext context, MinecraftClient client, Module module) {

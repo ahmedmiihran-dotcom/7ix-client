@@ -9,7 +9,6 @@ import net.minecraft.particle.DustParticleEffect;
 
 /** Cosmetic effects made from client-side particles, which are hidden by walls like any other particle. */
 public final class Visuals {
-    private static boolean wasOnGround = true;
     private static int age;
 
     private Visuals() {}
@@ -20,27 +19,6 @@ public final class Visuals {
         double x = client.player.getX();
         double y = client.player.getY();
         double z = client.player.getZ();
-        boolean onGround = client.player.isOnGround();
-
-        Module trails = Modules.get("trails");
-        double dx = x - client.player.lastX;
-        double dz = z - client.player.lastZ;
-        if (trails.enabled && dx * dx + dz * dz > 0.002) dust(client, trails, x, y + 0.15, z);
-
-        Module circles = Modules.get("jumpcircles");
-        if (circles.enabled && wasOnGround && !onGround && client.options.jumpKey.isPressed()) {
-            ring(client, circles, x, y + 0.05, z, circles.value, 28);
-        }
-        wasOnGround = onGround;
-
-        Module hat = Modules.get("chinahat");
-        if (hat.enabled && !client.options.getPerspective().isFirstPerson() && age % 3 == 0) {
-            double top = y + client.player.getHeight() + 0.05;
-            for (int level = 0; level < 4; level++) {
-                double size = hat.value * (1.0 - level / 4.0);
-                ring(client, hat, x, top + level * 0.08, z, size, 18 - level * 4);
-            }
-        }
 
         Module particles = Modules.get("particles");
         if (particles.enabled) {
