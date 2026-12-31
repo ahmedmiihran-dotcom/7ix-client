@@ -211,6 +211,11 @@ public final class Modules {
         add("entityinfo", "Entity Information", WORLD, "Entity under your crosshair", Stats::entityInfo);
         effect("hitboxes", "Custom Hitboxes", COMBAT, "Coloured outlines on entities you can see")
                 .number("Line width", 1f, 6f, 2f, "%.0f").colored();
+        toggleModule("smoothscroll", "Smooth Scroll", MISC, "Glides through server, world and option lists");
+        ALL.add(Module.hud("fightreport", "Fight Report", COMBAT, "Summary card after each fight", 300, 120,
+                Stats::report));
+        effect("custombuttons", "Custom Buttons", MISC, "Recolour every button in the game")
+                .number("Strength", 10f, 80f, 45f, "%.0f%%").colored();
         toggleModule("shiftdrag", "Shift Drag", PLAYER, "Shift and drag to move many stacks");
     }
 

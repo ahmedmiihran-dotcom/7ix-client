@@ -1,6 +1,7 @@
 package dev.sevenix.mixin;
 
 import dev.sevenix.Brand;
+import dev.sevenix.Draw;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.SplashOverlay;
@@ -33,20 +34,23 @@ public abstract class SplashOverlayMixin {
         context.getMatrices().pushMatrix();
         context.getMatrices().scale(1f / pixels, 1f / pixels);
         context.fill(0, 0, w, h, a | Brand.BG);
+        Brand.background(context, "loading_bg", w, h, a | 0xFFFFFF);
         Brand.embers(context, 0, h / 3, w, h * 2 / 3, 36, alpha / 2);
-        Brand.mark(context, w / 2, h / 2 - Math.round(60 * k), Math.round(120 * k), a | Brand.RED);
-        int word = Math.round(34 * k);
-        Brand.wordmark(context, (w - Brand.wordmarkWidth(word)) / 2, h / 2 + Math.round(24 * k), word, a | Brand.WHITE);
+        Brand.mark(context, w / 2, h / 2 - Math.round(95 * k), Math.round(150 * k), a | Brand.RED);
+        int word = Math.round(54 * k);
+        Brand.wordmark(context, (w - Brand.wordmarkWidth(word)) / 2, h / 2 - Math.round(2 * k), word, a | Brand.WHITE);
 
         // The bar and number follow the game's own reload progress.
         float shown = reloadCompleteTime > -1L ? 1f : Math.max(0f, Math.min(1f, progress));
-        int left = w / 2 - Math.round(140 * k);
-        int right = w / 2 + Math.round(140 * k);
-        int top = h / 2 + Math.round(110 * k);
-        int bottom = top + Math.max(2, Math.round(4 * k));
-        context.fill(left, top, right, bottom, a | 0x2E2427);
-        context.fill(left, top, left + Math.round((right - left) * shown), bottom, a | Brand.RED);
-        Brand.percent(context, (int) (shown * 100), w / 2, bottom + Math.round(12 * k), Math.round(22 * k), a | Brand.GREY);
+        int left = w / 2 - Math.round(200 * k);
+        int length = Math.round(400 * k);
+        int top = h / 2 + Math.round(120 * k);
+        int thick = Math.max(4, Math.round(12 * k));
+        Draw.round(context, left, top, length, thick, thick / 2, (alpha * 150 / 255) << 24);
+        int filled = Math.round(length * shown);
+        if (filled >= thick) Draw.round(context, left, top, filled, thick, thick / 2, a | Brand.RED);
+        Brand.percent(context, (int) (shown * 100), w / 2, top + thick + Math.round(14 * k), Math.round(28 * k),
+                a | 0xDCCDD0);
         context.getMatrices().popMatrix();
     }
 }

@@ -22,13 +22,57 @@ public final class Stats {
     private static int deaths;
     private static boolean wasDead;
 
+    // The fight in progress, and the finished one shown on the card.
+    private static long fightStart;
+    private static int hits;
+    private static int bestCombo;
+    private static float damageTaken;
+    private static float lastHealth;
+    private static List<String> report = List.of();
+    private static long reportAt;
+
+    private static void startFight(long now) {
+        if (fightStart != 0) return;
+        fightStart = now;
+        hits = 0;
+        bestCombo = 0;
+        damageTaken = 0;
+    }
+
+    private static void endFight(long now, boolean died) {
+        if (fightStart == 0) return;
+        long seconds = Math.max(0, (lastFight - fightStart) / 1000);
+        // Fall damage alone is not a fight.
+        if (hits > 0) {
+            report = List.of(died ? "You died" : "Fight over", "Time " + seconds + "s", "Hits " + hits,
+                    "Best combo " + bestCombo,
+                    String.format(Locale.ROOT, "Health lost %.1f", damageTaken));
+            reportAt = now;
+        }
+        fightStart = 0;
+    }
+
+    static int[] report(net.minecraft.client.gui.DrawContext context, MinecraftClient client, Module module) {
+        List<String> lines = report;
+        if (client.currentScreen instanceof HudEditorScreen) {
+            lines = List.of("Fight over", "Time 24s", "Hits 11", "Best combo 4", "Health lost 9.5");
+        } else if (System.currentTimeMillis() - reportAt > 10_000) {
+            return new int[] {0, 0};
+        }
+        if (lines.isEmpty()) return new int[] {0, 0};
+        return Modules.drawLines(context, client, module, lines);
+    }
+
     private Stats() {}
 
     static void hit(Entity target) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (!(target instanceof LivingEntity) || client.player == null) return;
         long now = System.currentTimeMillis();
+        startFight(now);
         combo = now - lastHit < 3000 ? combo + 1 : 1;
+        hits++;
+        bestCombo = Math.max(bestCombo, combo);
         lastHit = lastFight = now;
         Vec3d eye = client.player.getCameraPosVec(1f);
         Box box = target.getBoundingBox();
@@ -37,15 +81,27 @@ public final class Stats {
     }
 
     static void tick(MinecraftClient client) {
-        if (client.player == null) return;
+        if (client.player == null) {
+            fightStart = 0;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        float health = client.player.getHealth() + client.player.getAbsorptionAmount();
         if (client.player.hurtTime > 0) {
             combo = 0;
-            lastFight = System.currentTimeMillis();
+            startFight(now);
+            lastFight = now;
         }
-        if (System.currentTimeMillis() - lastHit >= 3000) combo = 0;
+        if (fightStart != 0 && health < lastHealth) damageTaken += lastHealth - health;
+        lastHealth = health;
+        if (now - lastHit >= 3000) combo = 0;
         boolean dead = client.player.isDead();
-        if (dead && !wasDead) deaths++;
+        if (dead && !wasDead) {
+            deaths++;
+            endFight(now, true);
+        }
         wasDead = dead;
+        if (now - lastFight > 15_000) endFight(now, false);
     }
 
     private static List<String> line(String pattern, Object... values) {

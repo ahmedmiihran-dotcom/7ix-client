@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "dev.sevenix.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["GameRendererMixin", "InGameOverlayRendererMixin", "HeldItemRendererMixin", "SplashOverlayMixin", "HandledScreenMixin", "ScrollableWidgetMixin", "EntryListWidgetMixin", "CameraMixin",
-    "EntityMixin", "LivingEntityRendererMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

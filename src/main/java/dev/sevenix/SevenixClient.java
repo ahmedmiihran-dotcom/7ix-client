@@ -23,6 +23,7 @@ public final class SevenixClient implements ClientModInitializer {
         Config.migrate();
         Config.load();
         ArmorAlert.registerCommand();
+        CustomButtons.register();
         Extras.register();
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(

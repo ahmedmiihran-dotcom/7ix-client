@@ -22,6 +22,14 @@ public final class Brand {
         c.drawTexture(RenderPipelines.GUI_TEXTURED, id(name), x, y, 0, 0, w, h, texW, texH, texW, texH, color);
     }
 
+    /** A 16:9 background scaled to cover the whole window. */
+    public static void background(DrawContext c, String name, int w, int h, int color) {
+        float scale = Math.max(w / 1280f, h / 720f);
+        int bw = (int) Math.ceil(1280 * scale);
+        int bh = (int) Math.ceil(720 * scale);
+        texture(c, name, (w - bw) / 2, h - bh, bw, bh, 1280, 720, color);
+    }
+
     /** The crown mark, centred on the given point. */
     public static void mark(DrawContext c, int cx, int cy, int h, int color) {
         int w = Math.round(h * MARK_W / (float) MARK_H);

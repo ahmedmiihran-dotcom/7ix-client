@@ -51,8 +51,16 @@ public final class ClickGuiScreen extends Screen {
     private float originX;
     private float originY;
 
+    private final net.minecraft.client.gui.screen.Screen parent;
+
     public ClickGuiScreen() {
+        this(null);
+    }
+
+    /** With a parent (the title screen), closing the menu goes back to it. */
+    public ClickGuiScreen(net.minecraft.client.gui.screen.Screen parent) {
         super(Text.literal("Rexcess1ve"));
+        this.parent = parent;
     }
 
     private static String label(Module.Category c) {
@@ -469,7 +477,7 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public void close() {
         save();
-        super.close();
+        client.setScreen(parent);
     }
 
     @Override
