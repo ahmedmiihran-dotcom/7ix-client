@@ -14,6 +14,13 @@ public final class GuiSettings {
     public float scale = 1.0f;
     public float transparency = 0f;
     public float glow = 0.6f;
+    /** Colours and layout of the Shift menu, changed under Settings > Customize. */
+    public int background = 0xF0101014;
+    public int card = 0xFF222228;
+    public int text = 0xFFFFFFFF;
+    public int columns = 4;
+    public boolean dockBottom = false;
+    public float corners = 1f;
     public float bestCps = 0f;
     public long playSeconds = 0;
 
