@@ -9,9 +9,9 @@ import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.realms.gui.screen.RealmsMainScreen;
 import net.minecraft.text.Text;
 
-/** Centred main menu over blocky red hills with drifting embers. */
+/** Centred main menu over the rotating panorama with drifting embers. */
 public final class RexTitleScreen extends Screen {
-    private static final String[] LABELS = {"SINGLEPLAYER", "MULTIPLAYER", "REALMS", "CLIENT FEATURES", "ACCOUNTS", "OPTIONS", "QUIT"};
+    private static final String[] LABELS = {"SINGLEPLAYER", "MULTIPLAYER", "REALMS", "OPTIONS", "QUIT"};
     private final float[] hover = new float[LABELS.length];
     private final long openedAt = System.currentTimeMillis();
     private long lastFrame = openedAt;
@@ -32,8 +32,7 @@ public final class RexTitleScreen extends Screen {
 
     /** Button rectangles {left, top, right, bottom} on the 1280 x 720 layout, centred on x = 640. */
     private static final int[][] BUTTONS = {
-        {480, 304, 800, 340}, {480, 348, 800, 384}, {480, 392, 800, 428}, {480, 436, 800, 472}, 
-        {480, 480, 582, 512}, {589, 480, 691, 512}, {698, 480, 800, 512}};
+        {480, 304, 800, 340}, {480, 348, 800, 384}, {480, 392, 800, 428}, {480, 436, 636, 468}, {644, 436, 800, 468}};
 
     /** Screen position of a layout x, keeping the layout centred on wide windows. */
     private int cx(double units) {
@@ -75,9 +74,12 @@ public final class RexTitleScreen extends Screen {
         float step = Math.min(1f, (now - lastFrame) / 120f);
         lastFrame = now;
 
+        // The rotating panorama, dimmed a little so the buttons stay readable.
+        renderPanoramaBackground(c, delta);
+        c.fill(0, 0, width, height, 0x40000000);
+
         c.getMatrices().pushMatrix();
         c.getMatrices().scale(1f / pixels, 1f / pixels);
-        Brand.background(c, "title_bg", w, h, 0xFFFFFFFF);
         Brand.embers(c, 0, h / 4, w, h * 3 / 4, 60, 190);
         Brand.mark(c, w / 2, cy(135), px(110), 0xFF000000 | Brand.RED);
         int word = px(54);
@@ -102,7 +104,7 @@ public final class RexTitleScreen extends Screen {
             if (custom.enabled) {
                 Draw.round(c, left + 1, top + 1, bw - 2, bh - 2, radius, Math.round(custom.value * 2.55f) << 24 | accent);
             }
-            float size = px(i < 4 ? 16 : 14);
+            float size = px(i < 3 ? 16 : 14);
             float ratio = Draw.fontScale(size / 8f);
             int textWidth = Math.round(Draw.width(textRenderer, LABELS[i]) * ratio);
             label(c, LABELS[i], left + (bw - textWidth) / 2, top + Math.round((bh - 8 * ratio) / 2f), (int) size,
@@ -120,33 +122,14 @@ public final class RexTitleScreen extends Screen {
         c.getMatrices().popMatrix();
     }
 
-    /** Opens the bundled In-Game Account Switcher, which handles sign-in itself. */
-    private void openAccounts() {
-        try {
-            Class<?> type = Class.forName("ru.vidtu.ias.screen.AccountScreen");
-            for (var constructor : type.getConstructors()) {
-                if (constructor.getParameterCount() == 1
-                        && constructor.getParameterTypes()[0].isAssignableFrom(Screen.class)) {
-                    client.setScreen((Screen) constructor.newInstance(this));
-                    return;
-                }
-            }
-            System.err.println("[Rexcess1ve] Account Switcher screen has an unexpected constructor");
-        } catch (ReflectiveOperationException e) {
-            System.err.println("[Rexcess1ve] Could not open Account Switcher: " + e);
-        }
-    }
-
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         switch (buttonAt(click.x(), click.y())) {
             case 0 -> client.setScreen(new SelectWorldScreen(this));
             case 1 -> client.setScreen(new MultiplayerScreen(this));
             case 2 -> client.setScreen(new RealmsMainScreen(this));
-            case 3 -> client.setScreen(new ClickGuiScreen(this));
-            case 4 -> openAccounts();
-            case 5 -> client.setScreen(new OptionsScreen(this, client.options));
-            case 6 -> client.scheduleStop();
+            case 3 -> client.setScreen(new OptionsScreen(this, client.options));
+            case 4 -> client.scheduleStop();
             default -> {
                 return false;
             }

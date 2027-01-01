@@ -49,8 +49,7 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
   hidden behind blocks. Custom Particles and highlights use Minecraft particles.
 - Custom Hitboxes only changes the outline, not the size of anything, and skips invisible entities.
 - Shift Drag covers the shift-and-drag part of Mouse Tweaks. For the rest, install Mouse Tweaks.
-- In-Game Account Switcher by VidTu (LGPL-3.0-or-later) is bundled; open it with Accounts on the
-  title screen. Source: https://modrinth.com/mod/in-game-account-switcher
+- In-Game Account Switcher by VidTu (LGPL-3.0-or-later) is bundled; it is packed inside this mod. Source: https://modrinth.com/mod/in-game-account-switcher
 - Highlights only mark things in your line of sight.
 - Chunk borders and hitboxes are built into Minecraft: F3+G and F3+B.
 - Not included: Hand Transparency, see-through ESP.
