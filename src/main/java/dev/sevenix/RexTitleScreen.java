@@ -120,12 +120,24 @@ public final class RexTitleScreen extends Screen {
         c.getMatrices().popMatrix();
     }
 
+    /** Opens Mod Menu's list of installed mods, falling back to our own menu if it cannot be loaded. */
+    private void openModList() {
+        try {
+            Object screen = Class.forName("com.terraformersmc.modmenu.api.ModMenuApi")
+                    .getMethod("createModsScreen", Screen.class)
+                    .invoke(null, this);
+            client.setScreen((Screen) screen);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            client.setScreen(new ClickGuiScreen(this));
+        }
+    }
+
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         switch (buttonAt(click.x(), click.y())) {
             case 0 -> client.setScreen(new SelectWorldScreen(this));
             case 1 -> client.setScreen(new MultiplayerScreen(this));
-            case 2 -> client.setScreen(new ClickGuiScreen(this));
+            case 2 -> openModList();
             case 3 -> client.setScreen(new RealmsMainScreen(this));
             case 4 -> client.setScreen(new OptionsScreen(this, client.options));
             case 5 -> client.scheduleStop();
