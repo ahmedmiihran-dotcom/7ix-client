@@ -32,7 +32,7 @@ public final class Brand {
 
     /** The supplied bar, stretched into a title screen button. */
     public static void bar(DrawContext c, int x, int y, int w, int h) {
-        texture(c, "title_button", x, y, w, h, 200, 18, 0xFFFFFFFF);
+        texture(c, "title_button", x, y, w, h, 200, 16, 0xFFFFFFFF);
     }
 
     /** "CL13NT", centred on x. */

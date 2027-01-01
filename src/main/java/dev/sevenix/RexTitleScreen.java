@@ -30,9 +30,9 @@ public final class RexTitleScreen extends Screen {
         return (int) Math.round(units * k);
     }
 
-    /** Button rectangles {left, top, right, bottom} on the 1280 x 720 layout, centred on x = 640. */
+    /** Button rectangles {left, top, width, height} in GUI units, the size of Minecraft's own buttons. */
     private static final int[][] BUTTONS = {
-        {480, 304, 800, 332}, {480, 340, 800, 368}, {480, 376, 800, 404}, {480, 412, 636, 440}, {644, 412, 800, 440}};
+        {-100, 0, 200, 20}, {-100, 24, 200, 20}, {-100, 48, 200, 20}, {-100, 72, 98, 20}, {2, 72, 98, 20}};
 
     /** Screen position of a layout x, keeping the layout centred on wide windows. */
     private int cx(double units) {
@@ -44,13 +44,20 @@ public final class RexTitleScreen extends Screen {
         return Math.round(client.getWindow().getScaleFactor() * height / 2f) + px(units - 360);
     }
 
+    private int[] bounds(int i) {
+        float pixels = client.getWindow().getScaleFactor();
+        int[] r = BUTTONS[i];
+        return new int[] {Math.round(pixels * width / 2f) + Math.round(r[0] * pixels),
+            cy(304) + Math.round(r[1] * pixels), Math.round(r[2] * pixels), Math.round(r[3] * pixels)};
+    }
+
     private int buttonAt(double guiX, double guiY) {
         float pixels = client.getWindow().getScaleFactor();
         double x = guiX * pixels;
         double y = guiY * pixels;
         for (int i = 0; i < BUTTONS.length; i++) {
-            int[] r = BUTTONS[i];
-            if (x >= cx(r[0]) && x < cx(r[2]) && y >= cy(r[1]) && y < cy(r[3])) return i;
+            int[] r = bounds(i);
+            if (x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]) return i;
         }
         return -1;
     }
@@ -89,23 +96,17 @@ public final class RexTitleScreen extends Screen {
         int accent = custom.enabled ? CustomButtons.rgb(custom) : 0;
         for (int i = 0; i < BUTTONS.length; i++) {
             hover[i] += ((hovered == i ? 1f : 0f) - hover[i]) * step;
-            int[] r = BUTTONS[i];
-            int left = cx(r[0]);
-            int top = cy(r[1]);
-            int bw = cx(r[2]) - left;
-            int bh = cy(r[3]) - top;
+            int[] r = bounds(i);
+            int left = r[0];
+            int top = r[1];
+            int bw = r[2];
+            int bh = r[3];
             Brand.bar(c, left, top, bw, bh);
             if (custom.enabled) {
                 c.fill(left, top, left + bw, top + bh, Math.round(custom.value * 2.55f) << 24 | accent);
             }
-            if (hover[i] > 0.02f) {
-                int edge = (int) (230 * hover[i]) << 24 | 0xFFFFFF;
-                c.fill(left, top, left + bw, top + 1, edge);
-                c.fill(left, top + bh - 1, left + bw, top + bh, edge);
-                c.fill(left, top + 1, left + 1, top + bh - 1, edge);
-                c.fill(left + bw - 1, top + 1, left + bw, top + bh - 1, edge);
-            }
-            float size = px(i < 3 ? 15 : 13);
+            if (hover[i] > 0.02f) c.fill(left, top, left + bw, top + bh, (int) (48 * hover[i]) << 24 | 0xFFFFFF);
+            float size = 9 * pixels;
             float ratio = Draw.fontScale(size / 8f);
             int textWidth = Math.round(Draw.width(textRenderer, LABELS[i]) * ratio);
             label(c, LABELS[i], left + (bw - textWidth) / 2, top + Math.round((bh - 8 * ratio) / 2f), (int) size,
