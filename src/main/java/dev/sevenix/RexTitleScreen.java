@@ -32,7 +32,7 @@ public final class RexTitleScreen extends Screen {
 
     /** Button rectangles {left, top, right, bottom} on the 1280 x 720 layout, centred on x = 640. */
     private static final int[][] BUTTONS = {
-        {480, 304, 800, 340}, {480, 348, 800, 384}, {480, 392, 800, 428}, {589, 504, 691, 536}, {698, 504, 800, 536}};
+        {480, 304, 800, 340}, {480, 348, 800, 384}, {480, 392, 800, 428}, {480, 436, 636, 468}, {644, 436, 800, 468}};
 
     /** Screen position of a layout x, keeping the layout centred on wide windows. */
     private int cx(double units) {
@@ -81,13 +81,9 @@ public final class RexTitleScreen extends Screen {
         c.getMatrices().pushMatrix();
         c.getMatrices().scale(1f / pixels, 1f / pixels);
         Brand.embers(c, 0, h / 4, w, h * 3 / 4, 60, 190);
-        Brand.mark(c, w / 2, cy(135), px(110), 0xFF000000 | Brand.RED);
         int word = px(54);
-        Brand.wordmark(c, (w - Brand.wordmarkWidth(word)) / 2, cy(201), word, 0xFF000000 | Brand.WHITE);
-
-        // Picture pieces in the two spots that used to hold buttons; they are not clickable.
-        Brand.image(c, "title_grid", cx(550), cy(436), cx(730) - cx(550), cy(496) - cy(436), 180, 60);
-        Brand.image(c, "title_bar", cx(480), cy(515), cx(582) - cx(480), cy(525) - cy(515), 200, 18);
+        Brand.wordmark(c, (w - Brand.wordmarkWidth(word)) / 2, cy(148), word, 0xFF000000 | Brand.WHITE);
+        Brand.clientWord(c, w / 2, cy(212), px(40), 0xFF000000 | Brand.RED);
 
         int hovered = buttonAt(mouseX, mouseY);
         Module custom = Modules.get("custombuttons");
