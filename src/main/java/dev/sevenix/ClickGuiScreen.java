@@ -2,8 +2,10 @@ package dev.sevenix;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Click;
@@ -16,17 +18,20 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
-/** The menu, laid out on a 460x290 canvas that is scaled to fit the screen. */
+/** The menu, laid out on a 460x310 canvas that is scaled to fit the screen. */
 public final class ClickGuiScreen extends Screen {
     private static final int W = 460;
-    private static final int H = 290;
-    private static final int WINDOW = 0x22141A;
-    private static final int RAIL = 0xFF190E13;
-    private static final int CARD = 0xFF2D1A21;
-    private static final int SOFT = 0xFF43242D;
-    private static final int TRACK = 0xFF54383F;
+    private static final int H = 310;
+    private static final int WINDOW = 0xFF1B1B1F;
+    private static final int RAIL = 0xFF141417;
+    private static final int CARD = 0xFF2A2A30;
+    private static final int SOFT = 0xFF3B3B43;
+    private static final int TRACK = 0xFF55555E;
+    private static final int ON = 0xFF2E9E5B;
+    private static final int OFF = 0xFFA83A45;
     private static final int WHITE = 0xFFFFFFFF;
-    private static final int MUTED = 0xFFB59AA2;
+    private static final int MUTED = 0xFFA8A8B2;
+    private static final int ROWS = 4;
     private static final int[] SWATCHES = {0xFFFFFFFF, 0xFFFF2E55, 0xFFFF9F43, 0xFFFFD93D,
             0xFF3DDC97, 0xFF4DB8FF, 0xFF9B7BFF};
     private static final Module.Category[] TABS = Module.Category.values();
@@ -50,6 +55,10 @@ public final class ClickGuiScreen extends Screen {
     private float unit = 1f;
     private float originX;
     private float originY;
+    /** Where each slider's knob is drawn; it glides towards the real value. */
+    private final Map<String, Float> glide = new HashMap<>();
+    private long lastFrame = System.currentTimeMillis();
+    private float step = 1f;
 
     private final net.minecraft.client.gui.screen.Screen parent;
 
@@ -97,9 +106,13 @@ public final class ClickGuiScreen extends Screen {
         c.getMatrices().pushMatrix();
         c.getMatrices().translate(originX, originY);
         c.getMatrices().scale(unit, unit);
-        int alpha = Math.round(255 * (1f - gui.transparency)) << 24;
-        Draw.round(c, -3, -3, W + 6, H + 6, 21, withAlpha(gui.accent, Math.round(gui.glow * 110)));
-        Draw.round(c, 0, 0, W, H, 18, alpha | WINDOW);
+        long now = System.currentTimeMillis();
+        step = Math.min(1f, (now - lastFrame) / 70f);
+        lastFrame = now;
+        Draw.round(c, -3, -3, W + 6, H + 6, 13, withAlpha(gui.accent,
+                Math.round(gui.glow * 110 * (1f - clearness()))));
+        Draw.round(c, 0, 0, W, H, 10, panel(WINDOW));
+        header(c);
         rail(c);
         if (settingsTab) {
             settingsPage(c);
@@ -109,58 +122,96 @@ public final class ClickGuiScreen extends Screen {
         c.getMatrices().popMatrix();
     }
 
+    private float clearness() {
+        return Math.max(0f, Math.min(1f, gui.transparency));
+    }
+
+    /** A background colour faded by the transparency setting; at 100% it is invisible. */
+    private int panel(int color) {
+        return withAlpha(color, Math.round((color >>> 24) * (1f - clearness())));
+    }
+
+    private void header(DrawContext c) {
+        Draw.round(c, 4, 4, W - 8, 28, 7, panel(RAIL));
+        Draw.icon(c, "logo", 10, 8, 20, gui.accent);
+        text(c, "REXCESS1VE", 34, 14, WHITE);
+        tab(c, 150, "MODS", !settingsTab, () -> settingsTab = false);
+        tab(c, 210, "SETTINGS", settingsTab, () -> {
+            settingsTab = true;
+            selected = null;
+        });
+        Draw.round(c, 322, 10, 124, 16, 5, panel(CARD));
+        text(c, search.isEmpty() ? "Type to search" : Draw.trim(font(), search, 96) + "_", 329, 14,
+                search.isEmpty() ? MUTED : WHITE);
+        if (!search.isEmpty()) {
+            text(c, "x", 436, 14, WHITE);
+            hit(432, 10, 14, 16, () -> search = "");
+        }
+    }
+
+    private void tab(DrawContext c, int x, String name, boolean on, Runnable action) {
+        text(c, name, x + (54 - Draw.width(font(), name)) / 2, 14, on ? WHITE : MUTED);
+        if (on) c.fill(x + 8, 27, x + 46, 29, gui.accent);
+        hit(x, 8, 54, 22, action);
+    }
+
     private void rail(DrawContext c) {
-        Draw.round(c, 6, 6, 30, H - 12, 13, RAIL);
-        Draw.round(c, 11, 11, 20, 20, 7, gui.accent);
-        Draw.icon(c, "logo", 11, 11, 20, WHITE);
+        Draw.round(c, 4, 36, 80, H - 40, 7, panel(RAIL));
         for (int i = 0; i < TABS.length; i++) {
             Module.Category tab = TABS[i];
-            int y = 35 + i * 22;
+            int y = 40 + i * 25;
             boolean active = !settingsTab && tab == category && search.isEmpty();
-            if (active) Draw.round(c, 11, y, 20, 20, 7, gui.accent);
-            Draw.icon(c, tab.name().toLowerCase(Locale.ROOT), 14, y + 3, 14, active ? WHITE : MUTED);
-            hit(11, y, 20, 20, () -> {
+            if (active) Draw.round(c, 8, y, 72, 22, 5, gui.accent);
+            Draw.icon(c, tab.name().toLowerCase(Locale.ROOT), 12, y + 5, 12, active ? WHITE : MUTED);
+            text(c, label(tab), 27, y + 7, active ? WHITE : MUTED);
+            hit(8, y, 72, 22, () -> {
                 category = tab;
                 settingsTab = false;
                 search = "";
                 scrollRow = 0;
             });
         }
-        if (settingsTab) Draw.round(c, 11, 259, 20, 20, 7, gui.accent);
-        Draw.icon(c, "settings", 14, 262, 14, settingsTab ? WHITE : MUTED);
-        hit(11, 259, 20, 20, () -> settingsTab = true);
+        button(c, 8, H - 24, 72, 16, "EDIT HUD", SOFT, () -> client.setScreen(new HudEditorScreen(this)));
+    }
+
+    private int columns() {
+        return selected == null ? 4 : 2;
     }
 
     private void modulePage(DrawContext c) {
-        text(c, search.isEmpty() ? label(category) : "Results", 44, 12, WHITE);
-        text(c, notice.isEmpty() ? "Right-click a card for settings" : notice, 44, 28, MUTED);
-        Draw.round(c, 180, 9, 116, 17, 8, CARD);
-        text(c, search.isEmpty() ? "Type to search" : Draw.trim(font(), search, 88) + "_", 189, 13,
-                search.isEmpty() ? MUTED : WHITE);
-        if (!search.isEmpty()) {
-            text(c, "x", 284, 13, WHITE);
-            hit(280, 9, 16, 17, () -> search = "");
-        }
-
         List<Module> list = visible();
-        if (list.isEmpty()) text(c, "No results", 44, 60, MUTED);
-        int rows = (list.size() + 2) / 3;
-        scrollRow = Math.max(0, Math.min(scrollRow, rows - 4));
-        for (int i = scrollRow * 3; i < Math.min(list.size(), scrollRow * 3 + 12); i++) {
-            card(c, list.get(i), 44 + (i % 3) * 86, 46 + (i / 3 - scrollRow) * 60);
+        int columns = columns();
+        int cardWidth = selected == null ? 86 : 103;
+        int rows = (list.size() + columns - 1) / columns;
+        scrollRow = Math.max(0, Math.min(scrollRow, rows - ROWS));
+        if (list.isEmpty()) text(c, "No results", 92, 44, MUTED);
+        for (int i = scrollRow * columns; i < Math.min(list.size(), (scrollRow + ROWS) * columns); i++) {
+            card(c, list.get(i), 90 + (i % columns) * (cardWidth + 6), 36 + (i / columns - scrollRow) * 65,
+                    cardWidth);
         }
-        side(c);
+        String footer = !notice.isEmpty() ? notice
+                : rows > ROWS ? "Scroll for more" : "";
+        text(c, footer, 92, H - 12, MUTED);
+        if (selected != null) side(c);
     }
 
-    private void card(DrawContext c, Module m, int x, int y) {
-        Draw.round(c, x, y, 80, 55, 11, m == selected ? gui.accent : 0xFF3D252D);
-        Draw.round(c, x + 1, y + 1, 78, 53, 10, CARD);
-        Draw.icon(c, m.category.name().toLowerCase(Locale.ROOT), x + 8, y + 7, 12, m.enabled ? gui.accent : MUTED);
-        text(c, Draw.trim(font(), m.name, 68), x + 7, y + 25, WHITE);
-        toggle(c, x + 8, y + 40, m.enabled);
-        Draw.icon(c, "sliders", x + 63, y + 40, 10, MUTED);
-        hit(x, y, 80, 55, m::toggle, () -> select(m));
-        hit(x + 60, y + 36, 18, 18, () -> select(m));
+    private void card(DrawContext c, Module m, int x, int y, int w) {
+        Draw.round(c, x, y, w, 60, 7, panel(CARD));
+        if (m == selected) c.fill(x + 8, y, x + w - 8, y + 2, gui.accent);
+        Draw.icon(c, m.category.name().toLowerCase(Locale.ROOT), x + w / 2 - 7, y + 5, 14,
+                m.enabled ? WHITE : MUTED);
+        String name = Draw.trim(font(), m.name, w - 8);
+        text(c, name, x + (w - Draw.width(font(), name)) / 2, y + 22, WHITE);
+        button(c, x + 4, y + 33, w - 8, 11, "OPTIONS", SOFT, () -> select(m));
+        button(c, x + 4, y + 46, w - 8, 11, m.enabled ? "ENABLED" : "DISABLED", m.enabled ? ON : OFF, m::toggle);
+        // Right-clicking anywhere on the card also opens its options.
+        hits.add(0, new Hit(x, y, w, 60, () -> {}, () -> select(m)));
+    }
+
+    private void button(DrawContext c, int x, int y, int w, int h, String name, int color, Runnable action) {
+        Draw.round(c, x, y, w, h, 3, color);
+        text(c, name, x + (w - Draw.width(font(), name)) / 2, y + (h - 8) / 2, WHITE);
+        hit(x, y, w, h, action);
     }
 
     private void select(Module m) {
@@ -170,20 +221,18 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void side(DrawContext c) {
-        Draw.round(c, 306, 8, 146, 276, 14, CARD);
+        Draw.round(c, 308, 36, 144, H - 40, 7, panel(RAIL));
         Module m = selected;
-        if (m == null) {
-            text(c, "No module selected", 316, 18, MUTED);
-            return;
-        }
-        text(c, Draw.trim(font(), m.name, 126), 316, 15, WHITE);
+        text(c, Draw.trim(font(), m.name, 112), 316, 43, WHITE);
+        text(c, "x", 437, 43, WHITE);
+        hit(433, 40, 14, 14, () -> selected = null);
         String key = binding == m ? "Press a key" : "Key: " + keyName(m.key);
-        pill(c, 316, 30, 82, Draw.trim(font(), key, 76), false, () -> {
+        pill(c, 316, 58, 82, Draw.trim(font(), key, 76), false, () -> {
             binding = m;
             notice = "Esc clears the key";
         });
-        pill(c, 402, 30, 40, "Reset", false, m::reset);
-        int y = 50;
+        pill(c, 402, 58, 40, "Reset", false, m::reset);
+        int y = 78;
         if (m.valueName != null) {
             float range = m.max - m.min;
             slider(c, 316, y, 126, m.valueName, String.format(Locale.ROOT, m.format, m.value),
@@ -254,64 +303,62 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void settingsPage(DrawContext c) {
-        text(c, "Settings", 44, 12, WHITE);
-        text(c, notice.isEmpty() ? "Menu controls and appearance" : notice, 44, 28, MUTED);
-
-        box(c, 44, 40, "Open menu key");
+        box(c, 90, 36, 178, 44, "Open menu key");
         String key = bindingMenu ? "Press a key" : SevenixClient.menuKey.getBoundKeyLocalizedText().getString();
-        pill(c, 54, 64, 110, key, bindingMenu, () -> bindingMenu = true);
+        pill(c, 98, 60, 110, key, bindingMenu, () -> bindingMenu = true);
 
-        box(c, 89, 46, "Menu size");
-        slider(c, 54, 108, 232, "Scale", Math.round(gui.scale * 100) + "%", (gui.scale - 0.6f) / 0.8f,
+        box(c, 90, 86, 178, 48, "Menu size");
+        slider(c, 98, 106, 162, "Scale", Math.round(gui.scale * 100) + "%", (gui.scale - 0.6f) / 0.8f,
                 t -> gui.scale = 0.6f + t * 0.8f);
 
-        box(c, 140, 42, "HUD layout");
-        pill(c, 54, 162, 90, "Edit HUD", true, () -> client.setScreen(new HudEditorScreen(this)));
-        pill(c, 150, 162, 90, "Reset layout", false, () -> Modules.ALL.forEach(Module::resetLayout));
+        Module fov = Modules.get("fov");
+        box(c, 90, 140, 178, 52, "Field of view");
+        toggle(c, 240, 146, fov.enabled);
+        hit(236, 142, 30, 18, fov::toggle);
+        slider(c, 98, 164, 162, "FOV", Math.round(fov.value) + "", (fov.value - fov.min) / (fov.max - fov.min),
+                t -> fov.value = fov.min + t * (fov.max - fov.min));
 
-        box(c, 187, 42, "Profile");
+        box(c, 90, 198, 178, 42, "HUD layout");
+        pill(c, 98, 220, 78, "Edit HUD", true, () -> client.setScreen(new HudEditorScreen(this)));
+        pill(c, 182, 220, 78, "Reset layout", false, () -> Modules.ALL.forEach(Module::resetLayout));
+
+        box(c, 90, 246, 178, 44, "Profile");
         String[] names = {"default", "crystal", "practice"};
         for (int i = 0; i < names.length; i++) {
             int index = i;
-            pill(c, 54 + i * 78, 209, 70, names[i], names[i].equals(Config.profile()), () -> {
+            pill(c, 98 + i * 55, 268, 52, names[i], names[i].equals(Config.profile()), () -> {
                 Config.select(index);
                 selected = null;
             });
         }
 
-        Module fov = Modules.get("fov");
-        box(c, 234, 50, "Field of view");
-        toggle(c, 266, 240, fov.enabled);
-        hit(262, 236, 30, 18, fov::toggle);
-        slider(c, 54, 257, 232, "FOV", Math.round(fov.value) + "", (fov.value - fov.min) / (fov.max - fov.min),
-                t -> fov.value = fov.min + t * (fov.max - fov.min));
-
-        Draw.round(c, 306, 8, 146, 276, 14, CARD);
-        text(c, "Menu colour", 316, 16, WHITE);
+        box(c, 274, 36, 178, 156, "Appearance");
         for (int i = 0; i < SWATCHES.length; i++) {
             int swatch = SWATCHES[i];
-            Draw.round(c, 316 + i * 18, 36, 13, 13, 6, swatch);
-            hit(316 + i * 18, 36, 13, 13, () -> gui.accent = swatch);
+            Draw.round(c, 282 + i * 24, 56, 13, 13, 6, swatch);
+            hit(282 + i * 24, 56, 13, 13, () -> gui.accent = swatch);
         }
-        for (int i = 0; i < 126; i++) {
-            c.fill(316 + i, 60, 317 + i, 68, 0xFF000000 | Color.HSBtoRGB(i / 125f, 0.82f, 1f));
+        for (int i = 0; i < 162; i++) {
+            c.fill(282 + i, 78, 283 + i, 86, 0xFF000000 | Color.HSBtoRGB(i / 161f, 0.82f, 1f));
         }
-        drags.add(new Drag(316, 58, 126, 12, (u, v) -> gui.accent = 0xFF000000 | Color.HSBtoRGB(u, 0.82f, 1f)));
-        slider(c, 316, 80, 126, "Transparency", Math.round(gui.transparency * 100) + "%", gui.transparency / 0.6f,
-                t -> gui.transparency = t * 0.6f);
-        slider(c, 316, 108, 126, "Glow", Math.round(gui.glow * 100) + "%", gui.glow, t -> gui.glow = t);
-        pill(c, 316, 220, 126, "Resource packs", false, () -> client.setScreen(new PackScreen(
+        drags.add(new Drag(282, 76, 162, 12, (u, v) -> gui.accent = 0xFF000000 | Color.HSBtoRGB(u, 0.82f, 1f)));
+        slider(c, 282, 100, 162, "Transparency", Math.round(clearness() * 100) + "%", clearness(),
+                t -> gui.transparency = t);
+        slider(c, 282, 130, 162, "Glow", Math.round(gui.glow * 100) + "%", gui.glow, t -> gui.glow = t);
+        pill(c, 282, 166, 162, "Reset to Blood Red", false, () -> gui.accent = 0xFFFF2E55);
+
+        pill(c, 274, 200, 178, "Resource packs", false, () -> client.setScreen(new PackScreen(
                 client.getResourcePackManager(), manager -> {
                     client.options.refreshResourcePacks(manager);
                     client.setScreen(this);
                 }, client.getResourcePackDir(), Text.translatable("resourcePack.title"))));
-        pill(c, 316, 240, 126, "Click trainer", false, () -> client.setScreen(new ClickTrainerScreen(this)));
-        pill(c, 316, 260, 126, "Reset to Blood Red", false, () -> gui.accent = 0xFFFF2E55);
+        pill(c, 274, 220, 178, "Click trainer", false, () -> client.setScreen(new ClickTrainerScreen(this)));
+        if (!notice.isEmpty()) text(c, notice, 92, H - 12, MUTED);
     }
 
-    private void box(DrawContext c, int y, int h, String title) {
-        Draw.round(c, 44, y, 252, h, 12, CARD);
-        text(c, title, 54, y + 7, WHITE);
+    private void box(DrawContext c, int x, int y, int w, int h, String title) {
+        Draw.round(c, x, y, w, h, 7, panel(CARD));
+        text(c, title, x + 8, y + 7, WHITE);
     }
 
     private void toggle(DrawContext c, int x, int y, boolean on) {
@@ -323,9 +370,13 @@ public final class ClickGuiScreen extends Screen {
         float clamped = Math.max(0f, Math.min(1f, t));
         text(c, name, x, y, WHITE);
         text(c, value, x + w - Draw.width(font(), value), y, MUTED);
+        String id = name + ":" + x + ":" + y;
+        float shown = glide.getOrDefault(id, clamped);
+        shown += (clamped - shown) * step;
+        glide.put(id, shown);
         Draw.round(c, x, y + 12, w, 4, 2, TRACK);
-        Draw.round(c, x, y + 12, Math.max(4, Math.round(w * clamped)), 4, 2, gui.accent);
-        Draw.round(c, x + Math.round((w - 8) * clamped), y + 10, 8, 8, 4, WHITE);
+        Draw.round(c, x, y + 12, Math.max(4, Math.round(w * shown)), 4, 2, gui.accent);
+        Draw.round(c, x + Math.round((w - 8) * shown), y + 10, 8, 8, 4, WHITE);
         drags.add(new Drag(x, y + 8, w, 12, (u, v) -> set.accept(u)));
     }
 
@@ -335,7 +386,7 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void pill(DrawContext c, int x, int y, int w, String label, boolean on, Runnable action) {
-        Draw.round(c, x, y, w, 14, 7, on ? gui.accent : SOFT);
+        Draw.round(c, x, y, w, 14, 4, on ? gui.accent : SOFT);
         text(c, label, x + (w - Draw.width(font(), label)) / 2, y + 3, WHITE);
         hit(x, y, w, 14, action);
     }
@@ -345,7 +396,7 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void text(DrawContext c, String value, int x, int y, int color) {
-        Draw.text(c, textRenderer, value, x, y, color);
+        Draw.text(c, textRenderer, value, x, y, color, clearness() > 0.4f);
     }
 
     private static int withAlpha(int color, int alpha) {

@@ -64,7 +64,12 @@ public final class Draw {
     }
 
     public static void text(DrawContext c, TextRenderer font, String value, int x, int y, int color) {
-        c.drawText(font, styled(value), x, y, color, false);
+        text(c, font, value, x, y, color, false);
+    }
+
+    public static void text(DrawContext c, TextRenderer font, String value, int x, int y, int color,
+            boolean shadow) {
+        c.drawText(font, styled(value), x, y, color, shadow);
     }
 
     /** Cuts the text so that it fits in the given width. */
