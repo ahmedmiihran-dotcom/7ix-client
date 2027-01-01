@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.realms.gui.screen.RealmsMainScreen;
 import net.minecraft.text.Text;
 
-/** Centred main menu over the rotating panorama with drifting embers. */
+/** Centred main menu over the rotating panorama. */
 public final class RexTitleScreen extends Screen {
     private static final String[] LABELS = {"SINGLEPLAYER", "MULTIPLAYER", "REALMS", "OPTIONS", "QUIT"};
     private final float[] hover = new float[LABELS.length];
@@ -32,7 +32,7 @@ public final class RexTitleScreen extends Screen {
 
     /** Button rectangles {left, top, right, bottom} on the 1280 x 720 layout, centred on x = 640. */
     private static final int[][] BUTTONS = {
-        {480, 304, 800, 340}, {480, 348, 800, 384}, {480, 392, 800, 428}, {480, 436, 636, 468}, {644, 436, 800, 468}};
+        {480, 304, 800, 332}, {480, 340, 800, 368}, {480, 376, 800, 404}, {480, 412, 636, 440}, {644, 412, 800, 440}};
 
     /** Screen position of a layout x, keeping the layout centred on wide windows. */
     private int cx(double units) {
@@ -80,14 +80,13 @@ public final class RexTitleScreen extends Screen {
 
         c.getMatrices().pushMatrix();
         c.getMatrices().scale(1f / pixels, 1f / pixels);
-        Brand.embers(c, 0, h / 4, w, h * 3 / 4, 60, 190);
         int word = px(54);
-        Brand.wordmark(c, (w - Brand.wordmarkWidth(word)) / 2, cy(148), word, 0xFF000000 | Brand.WHITE);
-        Brand.clientWord(c, w / 2, cy(212), px(40), 0xFF000000 | Brand.RED);
+        Brand.wordmark(c, (w - Brand.wordmarkWidth(word)) / 2, cy(148), word, 0xFFB9B9BE);
+        Brand.clientWord(c, w / 2, cy(212), px(40), 0xFF86868C);
 
         int hovered = buttonAt(mouseX, mouseY);
         Module custom = Modules.get("custombuttons");
-        int accent = custom.enabled ? CustomButtons.rgb(custom) : 0xC41A34;
+        int accent = custom.enabled ? CustomButtons.rgb(custom) : 0;
         for (int i = 0; i < BUTTONS.length; i++) {
             hover[i] += ((hovered == i ? 1f : 0f) - hover[i]) * step;
             int[] r = BUTTONS[i];
@@ -95,16 +94,18 @@ public final class RexTitleScreen extends Screen {
             int top = cy(r[1]);
             int bw = cx(r[2]) - left;
             int bh = cy(r[3]) - top;
-            int radius = px(8);
-            Draw.round(c, left, top, bw, bh, radius, 0x28FFFFFF);
-            Draw.round(c, left + 1, top + 1, bw - 2, bh - 2, radius, 0xC00C080A);
-            if (hover[i] > 0.02f) {
-                Draw.round(c, left + 1, top + 1, bw - 2, bh - 2, radius, (int) (235 * hover[i]) << 24 | accent);
-            }
+            Brand.bar(c, left, top, bw, bh);
             if (custom.enabled) {
-                Draw.round(c, left + 1, top + 1, bw - 2, bh - 2, radius, Math.round(custom.value * 2.55f) << 24 | accent);
+                c.fill(left, top, left + bw, top + bh, Math.round(custom.value * 2.55f) << 24 | accent);
             }
-            float size = px(i < 3 ? 16 : 14);
+            if (hover[i] > 0.02f) {
+                int edge = (int) (230 * hover[i]) << 24 | 0xFFFFFF;
+                c.fill(left, top, left + bw, top + 1, edge);
+                c.fill(left, top + bh - 1, left + bw, top + bh, edge);
+                c.fill(left, top + 1, left + 1, top + bh - 1, edge);
+                c.fill(left + bw - 1, top + 1, left + bw, top + bh - 1, edge);
+            }
+            float size = px(i < 3 ? 15 : 13);
             float ratio = Draw.fontScale(size / 8f);
             int textWidth = Math.round(Draw.width(textRenderer, LABELS[i]) * ratio);
             label(c, LABELS[i], left + (bw - textWidth) / 2, top + Math.round((bh - 8 * ratio) / 2f), (int) size,

@@ -30,10 +30,15 @@ public final class Brand {
         texture(c, name, (w - bw) / 2, h - bh, bw, bh, 1280, 720, color);
     }
 
-    /** "CL13ENT", centred on x. */
+    /** The supplied bar, stretched into a title screen button. */
+    public static void bar(DrawContext c, int x, int y, int w, int h) {
+        texture(c, "title_button", x, y, w, h, 200, 18, 0xFFFFFFFF);
+    }
+
+    /** "CL13NT", centred on x. */
     public static void clientWord(DrawContext c, int cx, int y, int h, int color) {
-        int w = Math.round(h * 427 / 100f);
-        texture(c, "client_word", cx - w / 2, y, w, h, 427, 100, color);
+        int w = Math.round(h * 368 / 100f);
+        texture(c, "client_word", cx - w / 2, y, w, h, 368, 100, color);
     }
 
     /** The crown mark, centred on the given point. */
