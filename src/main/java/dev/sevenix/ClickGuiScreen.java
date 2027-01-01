@@ -6,8 +6,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.BiConsumer;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -16,22 +17,21 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-/** The menu, laid out on a 460x310 canvas that is scaled to fit the screen. */
+/** The menu: a floating category dock over a card grid, on a 460x310 canvas scaled to fit the screen. */
 public final class ClickGuiScreen extends Screen {
     private static final int W = 460;
     private static final int H = 310;
-    private static final int WINDOW = 0xFF1B1B1F;
-    private static final int RAIL = 0xFF141417;
-    private static final int CARD = 0xFF2A2A30;
-    private static final int SOFT = 0xFF3B3B43;
-    private static final int TRACK = 0xFF55555E;
-    private static final int ON = 0xFF2E9E5B;
-    private static final int OFF = 0xFFA83A45;
+    private static final int PANEL = 0xF0101014;
+    private static final int CARD = 0xFF222228;
+    private static final int SOFT = 0xFF30303A;
+    private static final int TRACK = 0xFF4A4A52;
     private static final int WHITE = 0xFFFFFFFF;
-    private static final int MUTED = 0xFFA8A8B2;
-    private static final int ROWS = 4;
+    private static final int MUTED = 0xFF8C8C96;
+    private static final int COLUMNS = 4;
+    private static final int ROWS = 3;
     private static final int[] SWATCHES = {0xFFFFFFFF, 0xFFFF2E55, 0xFFFF9F43, 0xFFFFD93D,
             0xFF3DDC97, 0xFF4DB8FF, 0xFF9B7BFF};
     private static final Module.Category[] TABS = Module.Category.values();
@@ -42,6 +42,10 @@ public final class ClickGuiScreen extends Screen {
     private final GuiSettings gui = GuiSettings.get();
     private final List<Hit> hits = new ArrayList<>();
     private final List<Drag> drags = new ArrayList<>();
+    /** Animated values, such as knob positions, gliding towards their targets. */
+    private final Map<String, Float> glide = new HashMap<>();
+    private long lastFrame = System.currentTimeMillis();
+    private float step = 1f;
     private Module.Category category = Module.Category.COMBAT;
     private boolean settingsTab;
     private Module selected;
@@ -55,19 +59,19 @@ public final class ClickGuiScreen extends Screen {
     private float unit = 1f;
     private float originX;
     private float originY;
-    /** Where each slider's knob is drawn; it glides towards the real value. */
-    private final Map<String, Float> glide = new HashMap<>();
-    private long lastFrame = System.currentTimeMillis();
-    private float step = 1f;
+    /** Hue, saturation and brightness of the colour being edited, so the cursor does not jump on greys. */
+    private final float[] picked = new float[3];
+    private String pickedFor = "";
+    private int pickedColor;
 
-    private final net.minecraft.client.gui.screen.Screen parent;
+    private final Screen parent;
 
     public ClickGuiScreen() {
         this(null);
     }
 
     /** With a parent (the title screen), closing the menu goes back to it. */
-    public ClickGuiScreen(net.minecraft.client.gui.screen.Screen parent) {
+    public ClickGuiScreen(Screen parent) {
         super(Text.literal("Rexcess1ve"));
         this.parent = parent;
     }
@@ -102,25 +106,279 @@ public final class ClickGuiScreen extends Screen {
         originY = Math.round((height - H * unit) / 2f * pixels) / pixels;
         hits.clear();
         drags.clear();
+        long now = System.currentTimeMillis();
+        step = Math.min(1f, (now - lastFrame) / 70f);
+        lastFrame = now;
 
         c.getMatrices().pushMatrix();
         c.getMatrices().translate(originX, originY);
         c.getMatrices().scale(unit, unit);
-        long now = System.currentTimeMillis();
-        step = Math.min(1f, (now - lastFrame) / 70f);
-        lastFrame = now;
-        Draw.round(c, -3, -3, W + 6, H + 6, 13, withAlpha(gui.accent,
-                Math.round(gui.glow * 110 * (1f - clearness()))));
-        Draw.round(c, 0, 0, W, H, 10, panel(WINDOW));
-        header(c);
-        rail(c);
+        dock(c);
+        Draw.round(c, 17, 41, 426, 262, 19,
+                withAlpha(gui.accent, Math.round(gui.glow * 60 * (1f - clearness()))));
+        Draw.round(c, 20, 44, 420, 256, 16, panel(PANEL));
         if (settingsTab) {
             settingsPage(c);
+        } else if (selected != null) {
+            optionsPage(c, selected);
         } else {
-            modulePage(c);
+            gridPage(c);
         }
+        if (!notice.isEmpty()) text(c, notice, 34, 287, MUTED);
         c.getMatrices().popMatrix();
     }
+
+    // ---- top dock
+
+    private void dock(DrawContext c) {
+        int activeWidth = settingsTab ? Draw.width(font(), "Settings") + 30
+                : Draw.width(font(), label(category)) + 30;
+        int total = TABS.length * 30 + activeWidth + 12;
+        int x = (W - total) / 2;
+        Draw.round(c, x, 6, total, 30, 15, panel(PANEL));
+        x += 6;
+        for (int i = 0; i <= TABS.length; i++) {
+            boolean gear = i == TABS.length;
+            Module.Category tab = gear ? null : TABS[i];
+            boolean active = gear ? settingsTab : !settingsTab && tab == category;
+            String name = gear ? "Settings" : label(tab);
+            String icon = gear ? "settings" : tab.name().toLowerCase(Locale.ROOT);
+            int w = active ? activeWidth : 30;
+            if (active) {
+                float left = glide("dockX", x);
+                float pill = glide("dockW", w);
+                c.getMatrices().pushMatrix();
+                c.getMatrices().translate(left, 10f);
+                Draw.round(c, -2, -2, Math.round(pill) + 4, 26, 13, withAlpha(gui.accent, 70));
+                Draw.round(c, 0, 0, Math.round(pill), 22, 11, gui.accent);
+                c.getMatrices().popMatrix();
+                Draw.icon(c, icon, x + 8, 15, 12, WHITE);
+                text(c, name, x + 23, 17, WHITE);
+            } else {
+                Draw.icon(c, icon, x + 9, 15, 12, MUTED);
+            }
+            hit(x, 8, w, 26, () -> {
+                selected = null;
+                binding = null;
+                search = "";
+                scrollRow = 0;
+                settingsTab = gear;
+                if (!gear) category = tab;
+            });
+            x += w;
+        }
+    }
+
+    // ---- card grid
+
+    private void gridPage(DrawContext c) {
+        List<Module> list = visible();
+        big(c, search.isEmpty() ? label(category) : "Results", 34, 53, 13, WHITE);
+        long on = list.stream().filter(m -> m.enabled).count();
+        text(c, on + " of " + list.size() + " enabled", 34, 72, MUTED);
+
+        Draw.round(c, 312, 57, 114, 18, 9, panel(SOFT));
+        text(c, search.isEmpty() ? "Type to search" : Draw.trim(font(), search, 84) + "_", 322, 62,
+                search.isEmpty() ? MUTED : WHITE);
+        if (!search.isEmpty()) {
+            text(c, "x", 414, 62, WHITE);
+            hit(408, 57, 18, 18, () -> search = "");
+        }
+
+        int rows = (list.size() + COLUMNS - 1) / COLUMNS;
+        scrollRow = Math.max(0, Math.min(scrollRow, rows - ROWS));
+        if (list.isEmpty()) text(c, "No results", 34, 92, MUTED);
+        for (int i = scrollRow * COLUMNS; i < Math.min(list.size(), (scrollRow + ROWS) * COLUMNS); i++) {
+            card(c, list.get(i), 34 + (i % COLUMNS) * 100, 86 + (i / COLUMNS - scrollRow) * 66);
+        }
+        if (notice.isEmpty()) {
+            String hint = rows > ROWS ? "Right-click for options  |  Scroll for more" : "Right-click for options";
+            text(c, hint, (W - Draw.width(font(), hint)) / 2, 287, MUTED);
+        }
+    }
+
+    private void card(DrawContext c, Module m, int x, int y) {
+        float lit = glide("card:" + m.id, m.enabled ? 1f : 0f);
+        Draw.round(c, x, y, 92, 60, 10, panel(mix(CARD, gui.accent, lit * 0.16f)));
+        Draw.round(c, x + 8, y + 8, 20, 20, 6, mix(0xFF34343C, gui.accent, lit));
+        Draw.icon(c, m.category.name().toLowerCase(Locale.ROOT), x + 12, y + 12, 12, WHITE);
+        toggle(c, "sw:" + m.id, x + 62, y + 12, m.enabled);
+        text(c, Draw.trim(font(), m.name, 80), x + 8, y + 34, WHITE);
+        text(c, m.enabled ? "Enabled" : "Disabled", x + 8, y + 46,
+                m.enabled ? mix(gui.accent, WHITE, 0.35f) : MUTED);
+        hit(x, y, 92, 60, m::toggle, () -> select(m));
+    }
+
+    private void select(Module m) {
+        selected = m;
+        editBackground = false;
+        binding = null;
+        pickedFor = "";
+    }
+
+    // ---- one module's options
+
+    /** HUD elements that draw no text of their own, so only their background has a colour. */
+    private static boolean backgroundOnly(Module m) {
+        return m.id.equals("inventory") || m.id.equals("ukuarmor");
+    }
+
+    private void optionsPage(DrawContext c, Module m) {
+        pill(c, 34, 54, 34, "Back", false, () -> selected = null);
+        big(c, Draw.trim(font(), m.name, 108), 76, 52, 12, WHITE);
+        text(c, Draw.trim(font(), m.description, 188), 34, 74, MUTED);
+
+        String key = binding == m ? "Press a key" : "Key: " + keyName(m.key);
+        pill(c, 34, 92, 120, Draw.trim(font(), key, 112), binding == m, () -> {
+            binding = m;
+            notice = "Esc clears the key";
+        });
+        pill(c, 160, 92, 54, "Reset", false, () -> {
+            m.reset();
+            pickedFor = "";
+        });
+        pill(c, 34, 112, 180, m.enabled ? "Enabled" : "Disabled", m.enabled, m::toggle);
+
+        int y = 136;
+        if (m.valueName != null) {
+            float range = m.max - m.min;
+            slider(c, 34, y, 180, m.valueName, String.format(Locale.ROOT, m.format, m.value),
+                    (m.value - m.min) / range, t -> m.value = m.min + t * range);
+            y += 26;
+        }
+        if (m.renderer != null) {
+            slider(c, 34, y, 180, "Size", String.format(Locale.ROOT, "%.1fx", m.scale),
+                    (m.scale - 0.5f) / 2.5f, t -> m.scale = 0.5f + t * 2.5f);
+            y += 28;
+        }
+        if (!m.usesColor) return;
+
+        boolean hud = m.renderer != null;
+        boolean back = hud && (editBackground || backgroundOnly(m));
+        if (hud && !backgroundOnly(m)) {
+            pill(c, 34, y, 87, "Text colour", !back, () -> editBackground = false);
+            pill(c, 127, y, 87, "Background", back, () -> editBackground = true);
+            y += 20;
+        }
+        if (hud) {
+            pill(c, 34, y, 87, m.background ? "Panel: on" : "Panel: off", false, () -> m.background = !m.background);
+            if (!backgroundOnly(m)) {
+                pill(c, 127, y, 87, "Rainbow", m.rainbow, () -> m.rainbow = !m.rainbow);
+            }
+        }
+        picker(c, m, back);
+    }
+
+    private void picker(DrawContext c, Module m, boolean back) {
+        int current = back ? m.bgColor : m.color;
+        int alpha = current >>> 24;
+        String target = m.id + (back ? ":back" : ":text");
+        if (!target.equals(pickedFor) || pickedColor != current) {
+            Color.RGBtoHSB(current >> 16 & 255, current >> 8 & 255, current & 255, picked);
+            pickedFor = target;
+            pickedColor = current;
+        }
+        Consumer<Integer> set = value -> {
+            if (back) {
+                m.bgColor = value;
+                m.background = true;
+            } else {
+                m.color = value;
+                m.rainbow = false;
+            }
+            pickedColor = value;
+        };
+        Runnable fromPicked = () -> set.accept((alpha << 24)
+                | (Color.HSBtoRGB(picked[0], picked[1], picked[2]) & 0xFFFFFF));
+
+        // Smooth square: the pure hue, faded to white on the left and to black at the bottom.
+        int x = 236;
+        int y = 54;
+        image(c, "sv_base", x, y, 190, 150, 0xFF000000 | Color.HSBtoRGB(picked[0], 1f, 1f));
+        image(c, "sv_white", x, y, 190, 150, WHITE);
+        image(c, "sv_black", x, y, 190, 150, WHITE);
+        ring(c, x + picked[1] * 190, y + (1 - picked[2]) * 150, current);
+        drags.add(new Drag(x, y, 190, 150, (u, v) -> {
+            picked[1] = u;
+            picked[2] = 1 - v;
+            fromPicked.run();
+        }));
+
+        image(c, "hue", x, y + 160, 190, 8, WHITE);
+        ring(c, x + picked[0] * 190, y + 164, Color.HSBtoRGB(picked[0], 1f, 1f));
+        drags.add(new Drag(x, y + 157, 190, 14, (u, v) -> {
+            picked[0] = Math.min(u, 0.999f);
+            picked[1] = Math.max(picked[1], 0.6f);
+            picked[2] = Math.max(picked[2], 0.6f);
+            fromPicked.run();
+        }));
+
+        for (int i = 0; i < SWATCHES.length; i++) {
+            int swatch = SWATCHES[i];
+            int left = x + i * 29;
+            Draw.round(c, left, y + 178, 14, 14, 7, swatch);
+            hit(left, y + 178, 14, 14, () -> set.accept((alpha << 24) | (swatch & 0xFFFFFF)));
+        }
+        if (m.renderer != null) {
+            slider(c, x, y + 202, 190, "Opacity", alpha * 100 / 255 + "%", alpha / 255f,
+                    t -> set.accept((Math.max(10, Math.round(t * 255)) << 24) | (current & 0xFFFFFF)));
+        }
+    }
+
+    // ---- settings
+
+    private void settingsPage(DrawContext c) {
+        big(c, "Settings", 34, 52, 12, WHITE);
+
+        box(c, 34, 74, 190, 40, "Open menu key");
+        String key = bindingMenu ? "Press a key" : SevenixClient.menuKey.getBoundKeyLocalizedText().getString();
+        pill(c, 42, 94, 110, key, bindingMenu, () -> bindingMenu = true);
+
+        box(c, 34, 120, 190, 46, "Menu size");
+        slider(c, 42, 140, 174, "Scale", Math.round(gui.scale * 100) + "%", (gui.scale - 0.6f) / 0.8f,
+                t -> gui.scale = 0.6f + t * 0.8f);
+
+        Module fov = Modules.get("fov");
+        box(c, 34, 172, 190, 50, "Field of view");
+        toggle(c, "sw:settingsfov", 192, 178, fov.enabled);
+        hit(188, 174, 30, 18, fov::toggle);
+        slider(c, 42, 194, 174, "FOV", Math.round(fov.value) + "", (fov.value - fov.min) / (fov.max - fov.min),
+                t -> fov.value = fov.min + t * (fov.max - fov.min));
+
+        box(c, 34, 228, 190, 52, "Profile");
+        String[] names = {"default", "crystal", "practice"};
+        for (int i = 0; i < names.length; i++) {
+            int index = i;
+            pill(c, 42 + i * 59, 252, 55, names[i], names[i].equals(Config.profile()), () -> {
+                Config.select(index);
+                selected = null;
+            });
+        }
+
+        box(c, 236, 54, 190, 150, "Appearance");
+        for (int i = 0; i < SWATCHES.length; i++) {
+            int swatch = SWATCHES[i];
+            Draw.round(c, 244 + i * 26, 74, 14, 14, 7, swatch);
+            hit(244 + i * 26, 74, 14, 14, () -> gui.accent = swatch);
+        }
+        image(c, "hue", 244, 96, 174, 8, WHITE);
+        drags.add(new Drag(244, 93, 174, 14, (u, v) -> gui.accent = 0xFF000000 | Color.HSBtoRGB(u, 0.82f, 1f)));
+        slider(c, 244, 116, 174, "Transparency", Math.round(clearness() * 100) + "%", clearness(),
+                t -> gui.transparency = t);
+        slider(c, 244, 144, 174, "Glow", Math.round(gui.glow * 100) + "%", gui.glow, t -> gui.glow = t);
+        pill(c, 244, 178, 174, "Reset to Blood Red", false, () -> gui.accent = 0xFFFF2E55);
+
+        pill(c, 236, 212, 92, "Edit HUD", true, () -> client.setScreen(new HudEditorScreen(this)));
+        pill(c, 334, 212, 92, "Reset layout", false, () -> Modules.ALL.forEach(Module::resetLayout));
+        pill(c, 236, 232, 190, "Resource packs", false, () -> client.setScreen(new PackScreen(
+                client.getResourcePackManager(), manager -> {
+                    client.options.refreshResourcePacks(manager);
+                    client.setScreen(this);
+                }, client.getResourcePackDir(), Text.translatable("resourcePack.title"))));
+        pill(c, 236, 252, 190, "Click trainer", false, () -> client.setScreen(new ClickTrainerScreen(this)));
+    }
+
+    // ---- widgets
 
     private float clearness() {
         return Math.max(0f, Math.min(1f, gui.transparency));
@@ -131,264 +389,81 @@ public final class ClickGuiScreen extends Screen {
         return withAlpha(color, Math.round((color >>> 24) * (1f - clearness())));
     }
 
-    private void header(DrawContext c) {
-        Draw.round(c, 4, 4, W - 8, 28, 7, panel(RAIL));
-        Draw.icon(c, "logo", 10, 8, 20, gui.accent);
-        text(c, "REXCESS1VE", 34, 14, WHITE);
-        tab(c, 150, "MODS", !settingsTab, () -> settingsTab = false);
-        tab(c, 210, "SETTINGS", settingsTab, () -> {
-            settingsTab = true;
-            selected = null;
-        });
-        Draw.round(c, 322, 10, 124, 16, 5, panel(CARD));
-        text(c, search.isEmpty() ? "Type to search" : Draw.trim(font(), search, 96) + "_", 329, 14,
-                search.isEmpty() ? MUTED : WHITE);
-        if (!search.isEmpty()) {
-            text(c, "x", 436, 14, WHITE);
-            hit(432, 10, 14, 16, () -> search = "");
-        }
+    private float glide(String id, float target) {
+        float shown = glide.getOrDefault(id, target);
+        shown += (target - shown) * step;
+        glide.put(id, shown);
+        return shown;
     }
 
-    private void tab(DrawContext c, int x, String name, boolean on, Runnable action) {
-        text(c, name, x + (54 - Draw.width(font(), name)) / 2, 14, on ? WHITE : MUTED);
-        if (on) c.fill(x + 8, 27, x + 46, 29, gui.accent);
-        hit(x, 8, 54, 22, action);
-    }
-
-    private void rail(DrawContext c) {
-        Draw.round(c, 4, 36, 80, H - 40, 7, panel(RAIL));
-        for (int i = 0; i < TABS.length; i++) {
-            Module.Category tab = TABS[i];
-            int y = 40 + i * 25;
-            boolean active = !settingsTab && tab == category && search.isEmpty();
-            if (active) Draw.round(c, 8, y, 72, 22, 5, gui.accent);
-            Draw.icon(c, tab.name().toLowerCase(Locale.ROOT), 12, y + 5, 12, active ? WHITE : MUTED);
-            text(c, label(tab), 27, y + 7, active ? WHITE : MUTED);
-            hit(8, y, 72, 22, () -> {
-                category = tab;
-                settingsTab = false;
-                search = "";
-                scrollRow = 0;
-            });
+    private static int mix(int from, int to, float t) {
+        int out = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int a = from >> shift & 255;
+            int b = to >> shift & 255;
+            out |= Math.round(a + (b - a) * t) << shift;
         }
-        button(c, 8, H - 24, 72, 16, "EDIT HUD", SOFT, () -> client.setScreen(new HudEditorScreen(this)));
-    }
-
-    private int columns() {
-        return selected == null ? 4 : 2;
-    }
-
-    private void modulePage(DrawContext c) {
-        List<Module> list = visible();
-        int columns = columns();
-        int cardWidth = selected == null ? 86 : 103;
-        int rows = (list.size() + columns - 1) / columns;
-        scrollRow = Math.max(0, Math.min(scrollRow, rows - ROWS));
-        if (list.isEmpty()) text(c, "No results", 92, 44, MUTED);
-        for (int i = scrollRow * columns; i < Math.min(list.size(), (scrollRow + ROWS) * columns); i++) {
-            card(c, list.get(i), 90 + (i % columns) * (cardWidth + 6), 36 + (i / columns - scrollRow) * 65,
-                    cardWidth);
-        }
-        String footer = !notice.isEmpty() ? notice
-                : rows > ROWS ? "Scroll for more" : "";
-        text(c, footer, 92, H - 12, MUTED);
-        if (selected != null) side(c);
-    }
-
-    private void card(DrawContext c, Module m, int x, int y, int w) {
-        Draw.round(c, x, y, w, 60, 7, panel(CARD));
-        if (m == selected) c.fill(x + 8, y, x + w - 8, y + 2, gui.accent);
-        Draw.icon(c, m.category.name().toLowerCase(Locale.ROOT), x + w / 2 - 7, y + 5, 14,
-                m.enabled ? WHITE : MUTED);
-        String name = Draw.trim(font(), m.name, w - 8);
-        text(c, name, x + (w - Draw.width(font(), name)) / 2, y + 22, WHITE);
-        button(c, x + 4, y + 33, w - 8, 11, "OPTIONS", SOFT, () -> select(m));
-        button(c, x + 4, y + 46, w - 8, 11, m.enabled ? "ENABLED" : "DISABLED", m.enabled ? ON : OFF, m::toggle);
-        // Right-clicking anywhere on the card also opens its options.
-        hits.add(0, new Hit(x, y, w, 60, () -> {}, () -> select(m)));
-    }
-
-    private void button(DrawContext c, int x, int y, int w, int h, String name, int color, Runnable action) {
-        Draw.round(c, x, y, w, h, 3, color);
-        text(c, name, x + (w - Draw.width(font(), name)) / 2, y + (h - 8) / 2, WHITE);
-        hit(x, y, w, h, action);
-    }
-
-    private void select(Module m) {
-        selected = m;
-        editBackground = false;
-        binding = null;
-    }
-
-    private void side(DrawContext c) {
-        Draw.round(c, 308, 36, 144, H - 40, 7, panel(RAIL));
-        Module m = selected;
-        text(c, Draw.trim(font(), m.name, 112), 316, 43, WHITE);
-        text(c, "x", 437, 43, WHITE);
-        hit(433, 40, 14, 14, () -> selected = null);
-        String key = binding == m ? "Press a key" : "Key: " + keyName(m.key);
-        pill(c, 316, 58, 82, Draw.trim(font(), key, 76), false, () -> {
-            binding = m;
-            notice = "Esc clears the key";
-        });
-        pill(c, 402, 58, 40, "Reset", false, m::reset);
-        int y = 78;
-        if (m.valueName != null) {
-            float range = m.max - m.min;
-            slider(c, 316, y, 126, m.valueName, String.format(Locale.ROOT, m.format, m.value),
-                    (m.value - m.min) / range, t -> m.value = m.min + t * range);
-            y += 22;
-        }
-        if (m.renderer != null) {
-            slider(c, 316, y, 126, "Size", String.format(Locale.ROOT, "%.1fx", m.scale),
-                    (m.scale - 0.5f) / 2.5f, t -> m.scale = 0.5f + t * 2.5f);
-            y += 22;
-            if (m.usesColor) {
-                pill(c, 316, y, 61, "Text", !editBackground, () -> editBackground = false);
-                pill(c, 381, y, 61, "Back", editBackground, () -> editBackground = true);
-                y += 17;
-            }
-        }
-        if (m.usesColor) picker(c, m, y);
-    }
-
-    private void picker(DrawContext c, Module m, int y) {
-        boolean back = m.renderer != null && editBackground;
-        int current = back ? m.bgColor : m.color;
-        float[] hsb = Color.RGBtoHSB(current >> 16 & 255, current >> 8 & 255, current & 255, null);
-        int alpha = current >>> 24;
-        Consumer<Integer> set = value -> {
-            if (back) {
-                m.bgColor = value;
-                m.background = true;
-            } else {
-                m.color = value;
-                m.rainbow = false;
-            }
-        };
-
-        // Saturation runs left to right and brightness top to bottom.
-        for (int i = 0; i < 126; i++) {
-            int top = 0xFF000000 | Color.HSBtoRGB(hsb[0], i / 125f, 1f);
-            c.fillGradient(316 + i, y, 317 + i, y + 52, top, 0xFF000000);
-        }
-        ring(c, 316 + Math.round(hsb[1] * 126), y + Math.round((1 - hsb[2]) * 52), current);
-        drags.add(new Drag(316, y, 126, 52, (u, v) ->
-                set.accept((alpha << 24) | (Color.HSBtoRGB(hsb[0], u, 1 - v) & 0xFFFFFF))));
-
-        for (int i = 0; i < 126; i++) {
-            c.fill(316 + i, y + 57, 317 + i, y + 63, 0xFF000000 | Color.HSBtoRGB(i / 125f, 1f, 1f));
-        }
-        ring(c, 316 + Math.round(hsb[0] * 126), y + 60, 0xFF000000 | Color.HSBtoRGB(hsb[0], 1f, 1f));
-        drags.add(new Drag(316, y + 56, 126, 9, (u, v) -> set.accept((alpha << 24)
-                | (Color.HSBtoRGB(u, Math.max(hsb[1], 0.6f), Math.max(hsb[2], 0.6f)) & 0xFFFFFF))));
-        y += 68;
-
-        if (m.renderer != null) {
-            slider(c, 316, y, 126, "Opacity", alpha * 100 / 255 + "%", alpha / 255f,
-                    t -> set.accept((Math.max(10, Math.round(t * 255)) << 24) | (current & 0xFFFFFF)));
-            y += 21;
-        }
-        for (int i = 0; i < SWATCHES.length; i++) {
-            int swatch = SWATCHES[i];
-            int x = 316 + i * 18;
-            Draw.round(c, x, y, 13, 13, 6, swatch);
-            hit(x, y, 13, 13, () -> set.accept((alpha << 24) | (swatch & 0xFFFFFF)));
-        }
-        if (m.renderer != null) {
-            y += 17;
-            pill(c, 316, y, 61, "Rainbow", m.rainbow, () -> m.rainbow = !m.rainbow);
-            pill(c, 381, y, 61, m.background ? "BG on" : "BG off", false, () -> m.background = !m.background);
-        }
-    }
-
-    private void settingsPage(DrawContext c) {
-        box(c, 90, 36, 178, 44, "Open menu key");
-        String key = bindingMenu ? "Press a key" : SevenixClient.menuKey.getBoundKeyLocalizedText().getString();
-        pill(c, 98, 60, 110, key, bindingMenu, () -> bindingMenu = true);
-
-        box(c, 90, 86, 178, 48, "Menu size");
-        slider(c, 98, 106, 162, "Scale", Math.round(gui.scale * 100) + "%", (gui.scale - 0.6f) / 0.8f,
-                t -> gui.scale = 0.6f + t * 0.8f);
-
-        Module fov = Modules.get("fov");
-        box(c, 90, 140, 178, 52, "Field of view");
-        toggle(c, 240, 146, fov.enabled);
-        hit(236, 142, 30, 18, fov::toggle);
-        slider(c, 98, 164, 162, "FOV", Math.round(fov.value) + "", (fov.value - fov.min) / (fov.max - fov.min),
-                t -> fov.value = fov.min + t * (fov.max - fov.min));
-
-        box(c, 90, 198, 178, 42, "HUD layout");
-        pill(c, 98, 220, 78, "Edit HUD", true, () -> client.setScreen(new HudEditorScreen(this)));
-        pill(c, 182, 220, 78, "Reset layout", false, () -> Modules.ALL.forEach(Module::resetLayout));
-
-        box(c, 90, 246, 178, 44, "Profile");
-        String[] names = {"default", "crystal", "practice"};
-        for (int i = 0; i < names.length; i++) {
-            int index = i;
-            pill(c, 98 + i * 55, 268, 52, names[i], names[i].equals(Config.profile()), () -> {
-                Config.select(index);
-                selected = null;
-            });
-        }
-
-        box(c, 274, 36, 178, 156, "Appearance");
-        for (int i = 0; i < SWATCHES.length; i++) {
-            int swatch = SWATCHES[i];
-            Draw.round(c, 282 + i * 24, 56, 13, 13, 6, swatch);
-            hit(282 + i * 24, 56, 13, 13, () -> gui.accent = swatch);
-        }
-        for (int i = 0; i < 162; i++) {
-            c.fill(282 + i, 78, 283 + i, 86, 0xFF000000 | Color.HSBtoRGB(i / 161f, 0.82f, 1f));
-        }
-        drags.add(new Drag(282, 76, 162, 12, (u, v) -> gui.accent = 0xFF000000 | Color.HSBtoRGB(u, 0.82f, 1f)));
-        slider(c, 282, 100, 162, "Transparency", Math.round(clearness() * 100) + "%", clearness(),
-                t -> gui.transparency = t);
-        slider(c, 282, 130, 162, "Glow", Math.round(gui.glow * 100) + "%", gui.glow, t -> gui.glow = t);
-        pill(c, 282, 166, 162, "Reset to Blood Red", false, () -> gui.accent = 0xFFFF2E55);
-
-        pill(c, 274, 200, 178, "Resource packs", false, () -> client.setScreen(new PackScreen(
-                client.getResourcePackManager(), manager -> {
-                    client.options.refreshResourcePacks(manager);
-                    client.setScreen(this);
-                }, client.getResourcePackDir(), Text.translatable("resourcePack.title"))));
-        pill(c, 274, 220, 178, "Click trainer", false, () -> client.setScreen(new ClickTrainerScreen(this)));
-        if (!notice.isEmpty()) text(c, notice, 92, H - 12, MUTED);
+        return out;
     }
 
     private void box(DrawContext c, int x, int y, int w, int h, String title) {
-        Draw.round(c, x, y, w, h, 7, panel(CARD));
+        Draw.round(c, x, y, w, h, 9, panel(CARD));
         text(c, title, x + 8, y + 7, WHITE);
     }
 
-    private void toggle(DrawContext c, int x, int y, boolean on) {
-        Draw.round(c, x, y, 20, 10, 5, on ? gui.accent : TRACK);
-        Draw.round(c, x + (on ? 11 : 1), y + 1, 8, 8, 4, WHITE);
+    private void toggle(DrawContext c, String id, int x, int y, boolean on) {
+        float t = glide(id, on ? 1f : 0f);
+        Draw.round(c, x, y, 22, 11, 5, mix(TRACK, gui.accent, t));
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(x + 2 + 11 * t, y + 2f);
+        Draw.round(c, 0, 0, 7, 7, 3, WHITE);
+        c.getMatrices().popMatrix();
     }
 
     private void slider(DrawContext c, int x, int y, int w, String name, String value, float t, Consumer<Float> set) {
-        float clamped = Math.max(0f, Math.min(1f, t));
+        float shown = glide(name + ":" + x + ":" + y, Math.max(0f, Math.min(1f, t)));
         text(c, name, x, y, WHITE);
         text(c, value, x + w - Draw.width(font(), value), y, MUTED);
-        String id = name + ":" + x + ":" + y;
-        float shown = glide.getOrDefault(id, clamped);
-        shown += (clamped - shown) * step;
-        glide.put(id, shown);
         Draw.round(c, x, y + 12, w, 4, 2, TRACK);
         Draw.round(c, x, y + 12, Math.max(4, Math.round(w * shown)), 4, 2, gui.accent);
-        Draw.round(c, x + Math.round((w - 8) * shown), y + 10, 8, 8, 4, WHITE);
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(x + (w - 8) * shown, y + 10f);
+        Draw.round(c, 0, 0, 8, 8, 4, WHITE);
+        c.getMatrices().popMatrix();
         drags.add(new Drag(x, y + 8, w, 12, (u, v) -> set.accept(u)));
     }
 
-    private static void ring(DrawContext c, int x, int y, int color) {
-        Draw.round(c, x - 5, y - 5, 10, 10, 5, WHITE);
-        Draw.round(c, x - 3, y - 3, 6, 6, 3, 0xFF000000 | color);
+    /** The picker cursor, placed with fractions of a unit so that it moves smoothly. */
+    private static void ring(DrawContext c, float x, float y, int color) {
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(x, y);
+        Draw.round(c, -7, -7, 14, 14, 7, 0x50000000);
+        Draw.round(c, -6, -6, 12, 12, 6, WHITE);
+        Draw.round(c, -4, -4, 8, 8, 4, 0xFF000000 | color);
+        c.getMatrices().popMatrix();
+    }
+
+    private static void image(DrawContext c, String name, int x, int y, int w, int h, int color) {
+        Identifier id = Identifier.of("sevenix", "textures/gui/" + name + ".png");
+        c.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, w, h, w, h, color);
     }
 
     private void pill(DrawContext c, int x, int y, int w, String label, boolean on, Runnable action) {
-        Draw.round(c, x, y, w, 14, 4, on ? gui.accent : SOFT);
-        text(c, label, x + (w - Draw.width(font(), label)) / 2, y + 3, WHITE);
-        hit(x, y, w, 14, action);
+        Draw.round(c, x, y, w, 15, 6, on ? gui.accent : SOFT);
+        text(c, label, x + (w - Draw.width(font(), label)) / 2, y + 4, WHITE);
+        hit(x, y, w, 15, action);
+    }
+
+    /** A heading, drawn with the font rasterised for its larger size so that it stays sharp. */
+    private void big(DrawContext c, String value, int x, int y, int size, int color) {
+        float perUnit = unit * client.getWindow().getScaleFactor();
+        float ratio = Draw.fontScale(size / 8f * perUnit) / perUnit;
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(x, y);
+        c.getMatrices().scale(ratio, ratio);
+        text(c, value, 0, 0, color);
+        c.getMatrices().popMatrix();
+        Draw.fontScale(perUnit);
     }
 
     private net.minecraft.client.font.TextRenderer font() {
@@ -467,7 +542,7 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        scrollRow -= (int) Math.signum(vertical);
+        if (!settingsTab && selected == null) scrollRow -= (int) Math.signum(vertical);
         return true;
     }
 
@@ -490,6 +565,10 @@ public final class ClickGuiScreen extends Screen {
             save();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_ESCAPE && selected != null) {
+            selected = null;
+            return true;
+        }
         if (SevenixClient.menuKey.matchesKey(input)) {
             close();
             return true;
@@ -506,6 +585,7 @@ public final class ClickGuiScreen extends Screen {
         if (typed != 0 && search.length() < 24) {
             search += typed;
             settingsTab = false;
+            selected = null;
             scrollRow = 0;
             return true;
         }
