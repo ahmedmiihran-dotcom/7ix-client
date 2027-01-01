@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 
 /** Centred main menu over the rotating panorama. */
 public final class RexTitleScreen extends Screen {
-    private static final String[] LABELS = {"SINGLEPLAYER", "MULTIPLAYER", "REALMS", "OPTIONS", "QUIT"};
+    private static final String[] LABELS = {"SINGLEPLAYER", "MULTIPLAYER", "MODS", "REALMS", "OPTIONS", "QUIT"};
     private final float[] hover = new float[LABELS.length];
     private final long openedAt = System.currentTimeMillis();
     private long lastFrame = openedAt;
@@ -32,7 +32,8 @@ public final class RexTitleScreen extends Screen {
 
     /** Button rectangles {left, top, width, height} in GUI units, the size of Minecraft's own buttons. */
     private static final int[][] BUTTONS = {
-        {-100, 0, 200, 20}, {-100, 24, 200, 20}, {-100, 48, 200, 20}, {-100, 72, 98, 20}, {2, 72, 98, 20}};
+        {-100, 0, 200, 20}, {-100, 24, 200, 20}, {-100, 48, 200, 20}, {-100, 72, 200, 20},
+        {-100, 96, 98, 20}, {2, 96, 98, 20}};
 
     /** Screen position of a layout x, keeping the layout centred on wide windows. */
     private int cx(double units) {
@@ -124,9 +125,10 @@ public final class RexTitleScreen extends Screen {
         switch (buttonAt(click.x(), click.y())) {
             case 0 -> client.setScreen(new SelectWorldScreen(this));
             case 1 -> client.setScreen(new MultiplayerScreen(this));
-            case 2 -> client.setScreen(new RealmsMainScreen(this));
-            case 3 -> client.setScreen(new OptionsScreen(this, client.options));
-            case 4 -> client.scheduleStop();
+            case 2 -> client.setScreen(new ClickGuiScreen(this));
+            case 3 -> client.setScreen(new RealmsMainScreen(this));
+            case 4 -> client.setScreen(new OptionsScreen(this, client.options));
+            case 5 -> client.scheduleStop();
             default -> {
                 return false;
             }
