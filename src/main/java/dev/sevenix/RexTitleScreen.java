@@ -92,8 +92,6 @@ public final class RexTitleScreen extends Screen {
         Brand.clientWord(c, w / 2, cy(212), px(40), 0xFF86868C);
 
         int hovered = buttonAt(mouseX, mouseY);
-        Module custom = Modules.get("custombuttons");
-        int accent = custom.enabled ? CustomButtons.rgb(custom) : 0;
         for (int i = 0; i < BUTTONS.length; i++) {
             hover[i] += ((hovered == i ? 1f : 0f) - hover[i]) * step;
             int[] r = bounds(i);
@@ -102,9 +100,6 @@ public final class RexTitleScreen extends Screen {
             int bw = r[2];
             int bh = r[3];
             Brand.bar(c, left, top, bw, bh);
-            if (custom.enabled) {
-                c.fill(left, top, left + bw, top + bh, Math.round(custom.value * 2.55f) << 24 | accent);
-            }
             if (hover[i] > 0.02f) c.fill(left, top, left + bw, top + bh, (int) (48 * hover[i]) << 24 | 0xFFFFFF);
             float size = 9 * pixels;
             float ratio = Draw.fontScale(size / 8f);

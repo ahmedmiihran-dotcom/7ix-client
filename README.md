@@ -34,7 +34,6 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - **Misc:** MemoryMonitor, FrameTimeHUD, Smooth Scroll, Tooltips, Reconnect Button, Command Keys, Main Menu
 
 ## Notes
-- Custom Buttons (Misc) tints buttons and sliders everywhere; right-click it to pick the colour.
 - Smooth Scroll covers vanilla lists. Fight Report appears for 10 seconds, 15 seconds after a fight.
 - Voice chat is not built in. Install Simple Voice Chat; the server needs it too.
 - Command Keys: `/ck add /spawn`, then press a key. `/ck list`, `/ck remove 1`.
