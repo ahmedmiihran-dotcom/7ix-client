@@ -30,6 +30,11 @@ public final class Brand {
         texture(c, name, (w - bw) / 2, h - bh, bw, bh, 1280, 720, color);
     }
 
+    /** A whole texture stretched to the given rectangle. */
+    public static void image(DrawContext c, String name, int x, int y, int w, int h, int texW, int texH) {
+        texture(c, name, x, y, w, h, texW, texH, 0xFFFFFFFF);
+    }
+
     /** The crown mark, centred on the given point. */
     public static void mark(DrawContext c, int cx, int cy, int h, int color) {
         int w = Math.round(h * MARK_W / (float) MARK_H);
