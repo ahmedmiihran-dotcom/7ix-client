@@ -186,7 +186,7 @@ public final class Modules {
         add("pearls", "PearlHUD", HUD, "Ender pearls", c -> List.of("Pearls " + count(c, Items.ENDER_PEARL)));
         add("potioncount", "PotionCounter", HUD, "Potions of all kinds", c -> List.of("Potions "
                 + (count(c, Items.POTION) + count(c, Items.SPLASH_POTION) + count(c, Items.LINGERING_POTION))));
-        add("watermark", "Custom Name", HUD, "Your own name on the HUD and title screen",
+        add("watermark", "Custom Name", HUD, "Your own name on the HUD",
                 c -> List.of(get("watermark").label.isBlank() ? Module.DEFAULT_LABEL : get("watermark").label));
         add("activemodules", "ActiveModules", HUD, "Lists enabled modules",
                 c -> ALL.stream().filter(m -> m.enabled && !m.id.equals("activemodules")).map(m -> m.name).toList());

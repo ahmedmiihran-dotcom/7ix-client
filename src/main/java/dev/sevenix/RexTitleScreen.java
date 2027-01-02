@@ -72,15 +72,6 @@ public final class RexTitleScreen extends Screen {
         c.getMatrices().popMatrix();
     }
 
-    /** The player's own name in their font and colour, where the wordmark normally is. */
-    private void customName(DrawContext c, Module name, int w) {
-        Draw.family(name.font);
-        float ratio = Draw.fontScale(px(72) / 8f);
-        int textWidth = Math.round(Draw.width(textRenderer, name.label) * ratio);
-        label(c, name.label, (w - textWidth) / 2, cy(176) - Math.round(4 * ratio), px(72), name.color);
-        Draw.family(0);
-    }
-
     @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
         float pixels = client.getWindow().getScaleFactor();
@@ -98,12 +89,7 @@ public final class RexTitleScreen extends Screen {
         c.getMatrices().pushMatrix();
         c.getMatrices().scale(1f / pixels, 1f / pixels);
         int word = px(54);
-        Module name = Modules.get("watermark");
-        if (name.enabled && !name.label.isBlank()) {
-            customName(c, name, w);
-        } else {
-            Brand.wordmark(c, (w - Brand.wordmarkWidth(word)) / 2, cy(148), word, 0xFFB9B9BE);
-        }
+        Brand.wordmark(c, (w - Brand.wordmarkWidth(word)) / 2, cy(148), word, 0xFFB9B9BE);
         Brand.clientWord(c, w / 2, cy(212), px(40), 0xFF86868C);
 
         int hovered = buttonAt(mouseX, mouseY);
