@@ -186,7 +186,8 @@ public final class Modules {
         add("pearls", "PearlHUD", HUD, "Ender pearls", c -> List.of("Pearls " + count(c, Items.ENDER_PEARL)));
         add("potioncount", "PotionCounter", HUD, "Potions of all kinds", c -> List.of("Potions "
                 + (count(c, Items.POTION) + count(c, Items.SPLASH_POTION) + count(c, Items.LINGERING_POTION))));
-        add("watermark", "Watermark", HUD, "Rexcess1ve branding", c -> List.of("Rexcess1ve"));
+        add("watermark", "Custom Name", HUD, "Your own name on the HUD and title screen",
+                c -> List.of(get("watermark").label.isBlank() ? Module.DEFAULT_LABEL : get("watermark").label));
         add("activemodules", "ActiveModules", HUD, "Lists enabled modules",
                 c -> ALL.stream().filter(m -> m.enabled && !m.id.equals("activemodules")).map(m -> m.name).toList());
         ALL.add(Module.hud("inventory", "InventoryHUD", HUD, "Preview of your inventory", 200, 200, Modules::inventory));
@@ -211,6 +212,8 @@ public final class Modules {
         add("entityinfo", "Entity Information", WORLD, "Entity under your crosshair", Stats::entityInfo);
         effect("hitboxes", "Custom Hitboxes", COMBAT, "Coloured outlines on entities you can see")
                 .number("Line width", 1f, 6f, 2f, "%.0f").colored();
+        effect("clienttag", "Client Name Tag", VISUAL, "Rexcess1ve badge before your name, seen by you")
+                .onByDefault();
         toggleModule("smoothscroll", "Smooth Scroll", MISC, "Glides through server, world and option lists");
         ALL.add(Module.hud("fightreport", "Fight Report", COMBAT, "Summary card after each fight", 300, 120,
                 Stats::report));
@@ -385,7 +388,9 @@ public final class Modules {
             float hue = (System.currentTimeMillis() % 4000L) / 4000f;
             module.color = 0xFF000000 | Color.HSBtoRGB(hue, 0.75f, 1f);
         }
+        Draw.family(module.font);
         int[] size = module.renderer.render(context, client, module);
+        Draw.family(0);
         module.color = chosen;
         context.getMatrices().popMatrix();
         if (size[0] > 0) {
@@ -410,7 +415,6 @@ public final class Modules {
     private static void panel(DrawContext context, Module module, int width, int height) {
         if (!module.background) return;
         Draw.round(context, 0, 0, width, height, 5, module.bgColor);
-        context.fill(0, 4, 1, height - 4, GuiSettings.get().accent);
     }
 
     private static int count(MinecraftClient client, Item item) {
@@ -436,7 +440,7 @@ public final class Modules {
         int width = Math.max(110, Draw.width(client.textRenderer, name) + 8);
         panel(context, module, width, 30);
         Draw.text(context, client.textRenderer, name, 4, 4, module.color);
-        context.drawTextWithShadow(client.textRenderer,
+        Draw.text(context, client.textRenderer,
                 String.format(Locale.ROOT, "HP %.1f", health), 4, 15, Theme.SECONDARY_TEXT);
         context.fill(4, 25, width - 4, 27, Theme.DARK_RED);
         context.fill(4, 25, 4 + Math.round((width - 8) * fraction), 27, Theme.BLOOD);
@@ -524,7 +528,8 @@ public final class Modules {
     private static void key(DrawContext context, MinecraftClient client, Module module,
                             String label, int x, int y, int width, boolean down) {
         if (down || module.background) {
-            Draw.round(context, x, y, width, 20, 5, down ? GuiSettings.get().accent : module.bgColor);
+            int pressed = module.pressedColor != 0 ? module.pressedColor : GuiSettings.get().accent;
+            Draw.round(context, x, y, width, 20, 5, down ? pressed : module.bgColor);
         }
         Draw.text(context, client.textRenderer, label,
                 x + (width - Draw.width(client.textRenderer, label)) / 2, y + 6, module.color);

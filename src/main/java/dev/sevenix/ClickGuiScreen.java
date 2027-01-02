@@ -49,7 +49,10 @@ public final class ClickGuiScreen extends Screen {
     private Module selected;
     private Module binding;
     private boolean bindingMenu;
-    private boolean editBackground;
+    /** Which colour of a HUD element is being edited: 0 text, 1 background, 2 pressed key. */
+    private int colourTab;
+    /** True while the Custom Name text is being typed. */
+    private boolean typing;
     private Drag dragging;
     private String search = "";
     private String notice = "";
@@ -234,7 +237,8 @@ public final class ClickGuiScreen extends Screen {
 
     private void select(Module m) {
         selected = m;
-        editBackground = false;
+        colourTab = 0;
+        typing = false;
         binding = null;
         pickedFor = "";
     }
@@ -277,34 +281,54 @@ public final class ClickGuiScreen extends Screen {
         if (!m.usesColor) return;
 
         boolean hud = m.renderer != null;
-        boolean back = hud && (editBackground || backgroundOnly(m));
-        if (hud && !backgroundOnly(m)) {
-            pill(c, 34, y, 87, "Text colour", !back, () -> editBackground = false);
-            pill(c, 127, y, 87, "Background", back, () -> editBackground = true);
-            y += 20;
+        boolean words = hud && !backgroundOnly(m);
+        boolean keys = m.id.equals("keys");
+        if (words) {
+            pill(c, 34, y, 180, "Font: " + Draw.FAMILIES[Math.max(0, Math.min(Draw.FAMILIES.length - 1, m.font))],
+                    false, () -> m.font = (m.font + 1) % Draw.FAMILIES.length);
+            y += 19;
+        }
+        int tab = !hud ? 0 : backgroundOnly(m) ? 1 : colourTab;
+        if (words) {
+            String[] names = keys ? new String[] {"Text", "Back", "Pressed"} : new String[] {"Text colour", "Background"};
+            int each = (180 - (names.length - 1) * 4) / names.length;
+            for (int i = 0; i < names.length; i++) {
+                int index = i;
+                pill(c, 34 + i * (each + 4), y, each, names[i], tab == i, () -> colourTab = index);
+            }
+            y += 19;
         }
         if (hud) {
-            pill(c, 34, y, 87, m.background ? "Panel: on" : "Panel: off", false, () -> m.background = !m.background);
-            if (!backgroundOnly(m)) {
-                pill(c, 127, y, 87, "Rainbow", m.rainbow, () -> m.rainbow = !m.rainbow);
-            }
+            pill(c, 34, y, 88, m.background ? "Panel: on" : "Panel: off", false, () -> m.background = !m.background);
+            if (words) pill(c, 126, y, 88, "Rainbow", m.rainbow, () -> m.rainbow = !m.rainbow);
+            y += 19;
         }
-        picker(c, m, back);
+        if (m.id.equals("watermark")) {
+            String shown = typing ? m.label + "_" : "Name: " + m.label;
+            pill(c, 34, y, 180, Draw.trim(font(), shown, 172), typing, () -> {
+                typing = true;
+                notice = "Type your name, then press Enter";
+            });
+        }
+        picker(c, m, tab);
     }
 
-    private void picker(DrawContext c, Module m, boolean back) {
-        int current = back ? m.bgColor : m.color;
+    private void picker(DrawContext c, Module m, int tab) {
+        int current = tab == 1 ? m.bgColor : tab == 2
+                ? (m.pressedColor != 0 ? m.pressedColor : gui.accent) : m.color;
         int alpha = current >>> 24;
         Consumer<Integer> set = value -> {
-            if (back) {
+            if (tab == 1) {
                 m.bgColor = value;
                 m.background = true;
+            } else if (tab == 2) {
+                m.pressedColor = value;
             } else {
                 m.color = value;
                 m.rainbow = false;
             }
         };
-        colourPanel(c, m.id + (back ? ":back" : ":text"), current, set);
+        colourPanel(c, m.id + ":" + tab, current, set);
         if (m.renderer != null) {
             slider(c, 236, 256, 190, "Opacity", alpha * 100 / 255 + "%", alpha / 255f,
                     t -> set.accept((Math.max(10, Math.round(t * 255)) << 24) | (current & 0xFFFFFF)));
@@ -561,7 +585,7 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void text(DrawContext c, String value, int x, int y, int color) {
-        Draw.text(c, textRenderer, value, x, y, color == WHITE ? gui.text : color, clearness() > 0.4f);
+        Draw.text(c, textRenderer, value, x, y, color == WHITE ? gui.text : color);
     }
 
     private static int withAlpha(int color, int alpha) {
@@ -639,6 +663,10 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int key = input.key();
+        if (typing && selected != null) {
+            typeName(selected, key, (input.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0);
+            return true;
+        }
         if (bindingMenu) {
             if (key != GLFW.GLFW_KEY_ESCAPE) {
                 SevenixClient.menuKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(key));
@@ -680,6 +708,28 @@ public final class ClickGuiScreen extends Screen {
             return true;
         }
         return super.keyPressed(input);
+    }
+
+    private void typeName(Module m, int key, boolean shift) {
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_ESCAPE) {
+            typing = false;
+            notice = "";
+        } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
+            if (!m.label.isEmpty()) m.label = m.label.substring(0, m.label.length() - 1);
+        } else if (m.label.length() < 20) {
+            if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) {
+                m.label += (char) ((shift ? 'A' : 'a') + key - GLFW.GLFW_KEY_A);
+            } else if (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9) {
+                m.label += (char) ('0' + key - GLFW.GLFW_KEY_0);
+            } else if (key == GLFW.GLFW_KEY_SPACE) {
+                m.label += ' ';
+            } else if (key == GLFW.GLFW_KEY_MINUS) {
+                m.label += shift ? '_' : '-';
+            } else if (key == GLFW.GLFW_KEY_PERIOD) {
+                m.label += '.';
+            }
+        }
+        save();
     }
 
     private static String conflict(Module changed) {

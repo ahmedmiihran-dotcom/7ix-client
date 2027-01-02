@@ -32,6 +32,13 @@ public final class Module {
     public boolean background;
     public int bgColor;
     public boolean rainbow;
+    /** Index into Draw.FAMILIES. */
+    public int font;
+    /** Colour of a pressed key; 0 follows the menu accent. */
+    public int pressedColor;
+    /** Text the player typed, for the Custom Name module. */
+    public String label = DEFAULT_LABEL;
+    public static final String DEFAULT_LABEL = "Rexcess1ve";
     public String valueName;
     public String format;
     public float value;
@@ -119,5 +126,8 @@ public final class Module {
         background = true;
         bgColor = Theme.HUD_BACKGROUND;
         rainbow = false;
+        font = 0;
+        pressedColor = 0;
+        label = DEFAULT_LABEL;
     }
 }

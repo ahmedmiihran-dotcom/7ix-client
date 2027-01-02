@@ -16,7 +16,7 @@ public abstract class LivingEntityRendererMixin {
     private void rex$ownName(LivingEntity entity, double distance, CallbackInfoReturnable<Boolean> cir) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (entity == client.player && !client.options.getPerspective().isFirstPerson()
-                && Modules.get("ownname").enabled) {
+                && (Modules.get("ownname").enabled || Modules.get("clienttag").enabled)) {
             cir.setReturnValue(true);
         }
     }

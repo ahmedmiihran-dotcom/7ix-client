@@ -70,6 +70,9 @@ public final class Config {
             o.addProperty("bgColor", m.bgColor);
             o.addProperty("rainbow", m.rainbow);
             o.addProperty("value", m.value);
+            o.addProperty("font", m.font);
+            o.addProperty("pressedColor", m.pressedColor);
+            o.addProperty("label", m.label);
             root.add(m.id, o);
         }
         try {
@@ -102,6 +105,9 @@ public final class Config {
                 if (o.has("background")) m.background = o.get("background").getAsBoolean();
                 if (o.has("bgColor")) m.bgColor = o.get("bgColor").getAsInt();
                 if (o.has("rainbow")) m.rainbow = o.get("rainbow").getAsBoolean();
+                if (o.has("font")) m.font = o.get("font").getAsInt();
+                if (o.has("pressedColor")) m.pressedColor = o.get("pressedColor").getAsInt();
+                if (o.has("label")) m.label = o.get("label").getAsString();
                 if (o.has("value")) m.value = Math.max(m.min, Math.min(m.max, o.get("value").getAsFloat()));
             }
         } catch (IOException | RuntimeException e) {
