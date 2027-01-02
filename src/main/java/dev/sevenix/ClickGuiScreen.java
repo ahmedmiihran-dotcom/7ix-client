@@ -44,6 +44,8 @@ public final class ClickGuiScreen extends Screen {
     private Module.Category category = Module.Category.COMBAT;
     private boolean settingsTab;
     private boolean packsTab;
+    private boolean studio;
+    private int studioGroup;
     private boolean customizeTab;
     /** Which menu colour the Customize picker edits: accent, background, cards or text. */
     private int colourTarget;
@@ -191,6 +193,7 @@ public final class ClickGuiScreen extends Screen {
                 search = "";
                 scrollRow = 0;
                 packsTab = packs;
+                studio = false;
                 settingsTab = gear;
                 if (tab != null) category = tab;
             });
@@ -201,10 +204,15 @@ public final class ClickGuiScreen extends Screen {
     // ---- texture packs
 
     private void packsPage(DrawContext c) {
+        if (studio) {
+            studioPage(c);
+            return;
+        }
         big(c, "Texture Packs", 34, 53, 13, WHITE);
         text(c, "Switching a pack reloads textures", 34, 72, MUTED);
         pill(c, 340, 58, 86, "Open folder", true,
                 () -> net.minecraft.util.Util.getOperatingSystem().open(client.getResourcePackDir()));
+        pill(c, 192, 58, 88, "Texture Studio", true, () -> studio = true);
         pill(c, 286, 58, 50, "Rescan", false, () -> client.getResourcePackManager().scanPacks());
 
         List<Packs.Entry> list = Packs.list(client);
@@ -221,6 +229,47 @@ public final class ClickGuiScreen extends Screen {
             hit(x, y, 194, 23, () -> Packs.toggle(client, pack));
         }
         text(c, "Put your own .zip packs in the folder, then press Rescan", 34, 282, MUTED);
+    }
+
+    private void studioPage(DrawContext c) {
+        big(c, "Texture Studio", 34, 53, 12, WHITE);
+        TextureStudio.Group group = TextureStudio.GROUPS.get(studioGroup);
+        for (int i = 0; i < TextureStudio.GROUPS.size(); i++) {
+            int index = i;
+            TextureStudio.Group each = TextureStudio.GROUPS.get(i);
+            int y = 76 + i * 19;
+            pill(c, 34, y, 108, each.name(), i == studioGroup, () -> {
+                studioGroup = index;
+                notice = "";
+            });
+            Integer tint = gui.tints.get(each.id());
+            if (tint != null) Draw.round(c, 133, y + 4, 6, 6, 3, tint);
+        }
+
+        Integer chosen = gui.tints.get(group.id());
+        Draw.round(c, 148, 90, 80, 92, radius(9), panel(gui.card));
+        int[] pixels = TextureStudio.sample(client, group);
+        for (int i = 0; i < pixels.length; i++) {
+            int pixel = chosen == null ? pixels[i]
+                    : TextureStudio.tint(pixels[i], chosen, TextureStudio.isTool(group));
+            int px = 156 + (i % 16) * 4;
+            int py = 98 + (i / 16) * 4;
+            if (pixel >>> 24 != 0) c.fill(px, py, px + 4, py + 4, pixel);
+        }
+        text(c, "Preview", 188 - Draw.width(font(), "Preview") / 2, 168, MUTED);
+
+        colourPanel(c, "tint:" + group.id(), chosen == null ? 0xFFFF2E55 : chosen,
+                value -> gui.tints.put(group.id(), value | 0xFF000000));
+        pill(c, 236, 256, 92, "Apply", true, () -> notice = TextureStudio.apply(client));
+        pill(c, 334, 256, 92, "Original", false, () -> {
+            gui.tints.remove(group.id());
+            pickedFor = "";
+            notice = "Press Apply to save";
+        });
+        pill(c, 34, 256, 108, "Back", false, () -> {
+            studio = false;
+            notice = "";
+        });
     }
 
     // ---- card grid

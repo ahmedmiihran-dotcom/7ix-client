@@ -21,6 +21,8 @@ public final class GuiSettings {
     public int columns = 4;
     public boolean dockBottom = false;
     public float corners = 1f;
+    /** Texture Studio colours, by group. */
+    public java.util.Map<String, Integer> tints = new java.util.HashMap<>();
     public float bestCps = 0f;
     public long playSeconds = 0;
 
