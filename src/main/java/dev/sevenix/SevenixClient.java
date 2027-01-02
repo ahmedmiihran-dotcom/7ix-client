@@ -24,6 +24,7 @@ public final class SevenixClient implements ClientModInitializer {
         Config.load();
         ArmorAlert.registerCommand();
         Extras.register();
+        Packs.register();
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.sevenix.gui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,

@@ -56,3 +56,9 @@ Install Fabric Loader 0.18.1 or newer, then put Fabric API and the Rexcess1ve JA
 - Some servers restrict FOV changes, zoom, HUD mods or Toggle Sprint. Check the rules first.
 
 Font: Poppins, SIL Open Font License 1.1 (see `licenses/`).
+
+## Built-in texture packs
+
+- Mini Tools and Full Grass: made for this client.
+- Blood Trail by Jec, included unchanged under CC BY-NC-SA 4.0 (converted to 1.21.11 by packsmc.com).
+  Its licence and credits are in `src/main/resources/resourcepacks/blood_trail/`.

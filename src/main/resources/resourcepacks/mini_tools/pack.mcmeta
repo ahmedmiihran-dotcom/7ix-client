@@ -1,0 +1,14 @@
+{
+ "pack": {
+  "description": "Smaller swords and tools in your hand",
+  "pack_format": 75,
+  "min_format": [
+   75,
+   0
+  ],
+  "max_format": [
+   75,
+   0
+  ]
+ }
+}

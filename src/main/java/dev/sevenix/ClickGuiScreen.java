@@ -43,6 +43,7 @@ public final class ClickGuiScreen extends Screen {
     private float step = 1f;
     private Module.Category category = Module.Category.COMBAT;
     private boolean settingsTab;
+    private boolean packsTab;
     private boolean customizeTab;
     /** Which menu colour the Customize picker edits: accent, background, cards or text. */
     private int colourTarget;
@@ -141,7 +142,9 @@ public final class ClickGuiScreen extends Screen {
         Draw.round(c, 17, 41, 426, 262, radius(19),
                 withAlpha(gui.accent, Math.round(gui.glow * 60 * (1f - clearness()))));
         Draw.round(c, 20, 44, 420, 256, radius(16), panel(gui.background));
-        if (settingsTab) {
+        if (packsTab) {
+            packsPage(c);
+        } else if (settingsTab) {
             settingsPage(c);
         } else if (selected != null) {
             optionsPage(c, selected);
@@ -154,18 +157,20 @@ public final class ClickGuiScreen extends Screen {
     // ---- top dock
 
     private void dock(DrawContext c) {
-        int activeWidth = settingsTab ? Draw.width(font(), "Settings") + 30
-                : Draw.width(font(), label(category)) + 30;
-        int total = TABS.length * 30 + activeWidth + 12;
+        String activeName = packsTab ? "Packs" : settingsTab ? "Settings" : label(category);
+        int activeWidth = Draw.width(font(), activeName) + 30;
+        int total = (TABS.length + 1) * 30 + activeWidth + 12;
         int x = (W - total) / 2;
         Draw.round(c, x, 6, total, 30, radius(15), panel(gui.background));
         x += 6;
-        for (int i = 0; i <= TABS.length; i++) {
-            boolean gear = i == TABS.length;
-            Module.Category tab = gear ? null : TABS[i];
-            boolean active = gear ? settingsTab : !settingsTab && tab == category;
-            String name = gear ? "Settings" : label(tab);
-            String icon = gear ? "settings" : tab.name().toLowerCase(Locale.ROOT);
+        for (int i = 0; i <= TABS.length + 1; i++) {
+            boolean packs = i == TABS.length;
+            boolean gear = i == TABS.length + 1;
+            Module.Category tab = packs || gear ? null : TABS[i];
+            boolean active = packs ? packsTab : gear ? settingsTab && !packsTab
+                    : !settingsTab && !packsTab && tab == category;
+            String name = packs ? "Packs" : gear ? "Settings" : label(tab);
+            String icon = packs ? "packs" : gear ? "settings" : tab.name().toLowerCase(Locale.ROOT);
             int w = active ? activeWidth : 30;
             if (active) {
                 float left = glide("dockX", x);
@@ -185,11 +190,37 @@ public final class ClickGuiScreen extends Screen {
                 binding = null;
                 search = "";
                 scrollRow = 0;
+                packsTab = packs;
                 settingsTab = gear;
-                if (!gear) category = tab;
+                if (tab != null) category = tab;
             });
             x += w;
         }
+    }
+
+    // ---- texture packs
+
+    private void packsPage(DrawContext c) {
+        big(c, "Texture Packs", 34, 53, 13, WHITE);
+        text(c, "Switching a pack reloads textures", 34, 72, MUTED);
+        pill(c, 340, 58, 86, "Open folder", true,
+                () -> net.minecraft.util.Util.getOperatingSystem().open(client.getResourcePackDir()));
+        pill(c, 286, 58, 50, "Rescan", false, () -> client.getResourcePackManager().scanPacks());
+
+        List<Packs.Entry> list = Packs.list(client);
+        int rows = (list.size() + 1) / 2;
+        scrollRow = Math.max(0, Math.min(scrollRow, rows - 7));
+        for (int i = scrollRow * 2; i < Math.min(list.size(), (scrollRow + 7) * 2); i++) {
+            Packs.Entry pack = list.get(i);
+            int x = 34 + (i % 2) * 198;
+            int y = 88 + (i / 2 - scrollRow) * 27;
+            boolean on = Packs.enabled(client, pack);
+            Draw.round(c, x, y, 194, 23, radius(8), panel(on ? mix(gui.card, gui.accent, 0.16f) : gui.card));
+            text(c, Draw.trim(font(), pack.name(), 150), x + 8, y + 7, WHITE);
+            toggle(c, "pack:" + pack.id(), x + 164, y + 6, on);
+            hit(x, y, 194, 23, () -> Packs.toggle(client, pack));
+        }
+        text(c, "Put your own .zip packs in the folder, then press Rescan", 34, 282, MUTED);
     }
 
     // ---- card grid
@@ -740,7 +771,7 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        if (!settingsTab && selected == null) scrollRow -= (int) Math.signum(vertical);
+        if ((packsTab || !settingsTab) && selected == null) scrollRow -= (int) Math.signum(vertical);
         return true;
     }
 
@@ -787,6 +818,7 @@ public final class ClickGuiScreen extends Screen {
         if (typed != 0 && search.length() < 24) {
             search += typed;
             settingsTab = false;
+            packsTab = false;
             selected = null;
             scrollRow = 0;
             return true;
