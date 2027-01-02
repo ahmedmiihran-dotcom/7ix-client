@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "arise",
+  "version": "1.0.0",
+  "name": "Arise",
+  "description": "Server-side stance command and 30% stun slam rule.",
+  "environment": "*",
+  "entrypoints": { "main": ["arise.Arise"] },
+  "depends": { "fabricloader": ">=0.19.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}
