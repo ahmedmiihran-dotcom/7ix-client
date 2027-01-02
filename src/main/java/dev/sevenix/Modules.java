@@ -214,6 +214,8 @@ public final class Modules {
                 .number("Line width", 1f, 6f, 2f, "%.0f").colored();
         effect("clienttag", "Client Name Tag", VISUAL, "Rexcess1ve badge before your name, seen by you")
                 .onByDefault();
+        effect("hitcolor", "Hit Colour", VISUAL, "Colour that flashes on anything taking damage")
+                .colored(HitColor.VANILLA).onByDefault();
         toggleModule("smoothscroll", "Smooth Scroll", MISC, "Glides through server, world and option lists");
         ALL.add(Module.hud("fightreport", "Fight Report", COMBAT, "Summary card after each fight", 300, 120,
                 Stats::report));

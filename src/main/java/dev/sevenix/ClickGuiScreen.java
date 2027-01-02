@@ -310,6 +310,7 @@ public final class ClickGuiScreen extends Screen {
             });
         }
         if (words) preview(c, m);
+        if (m.id.equals("hitcolor")) hitPreview(c, m);
         picker(c, m, tab);
     }
 
@@ -352,6 +353,31 @@ public final class ClickGuiScreen extends Screen {
         Draw.fontScale(perUnit);
     }
 
+    /** Two blocky figures: as normal, and as they look at the moment of a hit. */
+    private void hitPreview(DrawContext c, Module m) {
+        Draw.round(c, 34, 136, 180, 146, radius(9), panel(gui.card));
+        figure(c, 59, 0);
+        figure(c, 149, m.color);
+        text(c, "Normal", 75 - Draw.width(font(), "Normal") / 2, 266, MUTED);
+        text(c, "Hit", 165 - Draw.width(font(), "Hit") / 2, 266, MUTED);
+    }
+
+    private void figure(DrawContext c, int x, int tint) {
+        int skin = 0xFFC68E6E;
+        int shirt = 0xFF2F9E9E;
+        int legs = 0xFF3B3F8F;
+        int[][] parts = {
+            {8, 146, 16, 16, skin}, {8, 146, 16, 5, 0xFF4A3121},
+            {12, 154, 3, 2, 0xFF3B3F8F}, {17, 154, 3, 2, 0xFF3B3F8F},
+            {8, 162, 16, 48, shirt}, {0, 162, 8, 48, skin}, {24, 162, 8, 48, skin},
+            {0, 162, 8, 14, shirt}, {24, 162, 8, 14, shirt},
+            {8, 210, 8, 48, legs}, {16, 210, 8, 48, 0xFF363A83}};
+        float strength = (tint >>> 24) / 255f;
+        for (int[] p : parts) {
+            c.fill(x + p[0], p[1], x + p[0] + p[2], p[1] + p[3], mix(p[4], tint, strength));
+        }
+    }
+
     private void picker(DrawContext c, Module m, int tab) {
         int current = tab == 1 ? m.bgColor : tab == 2
                 ? (m.pressedColor != 0 ? m.pressedColor : gui.accent) : m.color;
@@ -368,9 +394,9 @@ public final class ClickGuiScreen extends Screen {
             }
         };
         colourPanel(c, m.id + ":" + tab, current, set);
-        if (m.renderer != null) {
+        if (m.renderer != null || m.id.equals("hitcolor")) {
             slider(c, 236, 256, 190, "Opacity", alpha * 100 / 255 + "%", alpha / 255f,
-                    t -> set.accept((Math.max(10, Math.round(t * 255)) << 24) | (current & 0xFFFFFF)));
+                    t -> set.accept((Math.round(t * 255) << 24) | (current & 0xFFFFFF)));
         }
     }
 

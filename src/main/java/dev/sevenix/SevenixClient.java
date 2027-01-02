@@ -35,6 +35,7 @@ public final class SevenixClient implements ClientModInitializer {
             }
             handleModuleKeys(client);
             Modules.tick(client);
+            HitColor.tick(client);
             Visuals.tick(client);
             Fx.tick(client);
             Stats.tick(client);

@@ -100,6 +100,13 @@ public final class Module {
         return this;
     }
 
+    /** A colour setting that starts at the given colour, opacity included. */
+    public Module colored(int start) {
+        usesColor = true;
+        color = defaultColor = start;
+        return this;
+    }
+
     public Module onByDefault() {
         defaultOn = enabled = true;
         return this;
