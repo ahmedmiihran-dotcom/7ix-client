@@ -284,8 +284,7 @@ public final class ClickGuiScreen extends Screen {
         boolean words = hud && !backgroundOnly(m);
         boolean keys = m.id.equals("keys");
         if (words) {
-            pill(c, 34, y, 180, "Font: " + Draw.FAMILIES[Math.max(0, Math.min(Draw.FAMILIES.length - 1, m.font))],
-                    false, () -> m.font = (m.font + 1) % Draw.FAMILIES.length);
+            fontPill(c, m, y);
             y += 19;
         }
         int tab = !hud ? 0 : backgroundOnly(m) ? 1 : colourTab;
@@ -310,7 +309,47 @@ public final class ClickGuiScreen extends Screen {
                 notice = "Type your name, then press Enter";
             });
         }
+        if (words) preview(c, m);
         picker(c, m, tab);
+    }
+
+    /** Left-click for the next font, right-click for the one before. The label is written in that font. */
+    private void fontPill(DrawContext c, Module m, int y) {
+        int count = Draw.FAMILIES.length;
+        int index = Math.max(0, Math.min(count - 1, m.font));
+        Draw.round(c, 34, y, 180, 15, radius(6), soft());
+        text(c, "<", 41, y + 4, MUTED);
+        text(c, ">", 203, y + 4, MUTED);
+        Draw.family(index);
+        String label = "Font: " + Draw.FAMILIES[index];
+        text(c, label, 124 - Draw.width(font(), label) / 2, y + 4, WHITE);
+        Draw.family(0);
+        hit(34, y, 180, 15, () -> m.font = (index + 1) % count, () -> m.font = (index + count - 1) % count);
+    }
+
+    /** A live sample of the element: its font, text colour and panel colour. */
+    private void preview(DrawContext c, Module m) {
+        Draw.round(c, 34, 242, 180, 40, radius(9), panel(gui.card));
+        text(c, "Preview", 40, 245, MUTED);
+        int color = m.color;
+        if (m.rainbow) {
+            color = 0xFF000000 | Color.HSBtoRGB((System.currentTimeMillis() % 4000L) / 4000f, 0.75f, 1f);
+        }
+        String sample = !m.id.equals("watermark") ? m.name + " 123"
+                : m.label.isBlank() ? Module.DEFAULT_LABEL : m.label;
+        float perUnit = unit * client.getWindow().getScaleFactor();
+        Draw.family(m.font);
+        float ratio = Draw.fontScale(1.5f * perUnit) / perUnit;
+        sample = Draw.trim(font(), sample, (int) (164 / ratio));
+        int width = Draw.width(font(), sample);
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(124 - width * ratio / 2f, 258f);
+        c.getMatrices().scale(ratio, ratio);
+        if (m.background) Draw.round(c, -4, -3, width + 8, 14, 5, m.bgColor);
+        Draw.text(c, textRenderer, sample, 0, 0, color);
+        c.getMatrices().popMatrix();
+        Draw.family(0);
+        Draw.fontScale(perUnit);
     }
 
     private void picker(DrawContext c, Module m, int tab) {
