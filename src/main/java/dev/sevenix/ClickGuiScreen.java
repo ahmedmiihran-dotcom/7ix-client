@@ -311,6 +311,7 @@ public final class ClickGuiScreen extends Screen {
         }
         if (words) preview(c, m);
         if (m.id.equals("hitcolor")) hitPreview(c, m);
+        if (m.id.equals("foodhighlight")) foodPreview(c, m);
         picker(c, m, tab);
     }
 
@@ -378,6 +379,24 @@ public final class ClickGuiScreen extends Screen {
         }
     }
 
+    /** A sample hunger bar: half full, some saturation, and a piece of food in hand. */
+    private void foodPreview(DrawContext c, Module m) {
+        Draw.round(c, 34, 136, 180, 70, radius(9), panel(gui.card));
+        text(c, "Preview", 40, 141, MUTED);
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(43f, 162f);
+        c.getMatrices().scale(2f, 2f);
+        for (int i = 0; i < 10; i++) {
+            int x = 81 - i * 8 - 9;
+            c.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/food_empty"), x, 0, 9, 9);
+            if (i < 5) {
+                c.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/food_full"), x, 0, 9, 9);
+            }
+        }
+        FoodHighlight.draw(c, 81, 0, 10, 6f, 6, 7f, m.color);
+        c.getMatrices().popMatrix();
+    }
+
     private void picker(DrawContext c, Module m, int tab) {
         int current = tab == 1 ? m.bgColor : tab == 2
                 ? (m.pressedColor != 0 ? m.pressedColor : gui.accent) : m.color;
@@ -394,7 +413,7 @@ public final class ClickGuiScreen extends Screen {
             }
         };
         colourPanel(c, m.id + ":" + tab, current, set);
-        if (m.renderer != null || m.id.equals("hitcolor")) {
+        if (m.renderer != null || m.id.equals("hitcolor") || m.id.equals("foodhighlight")) {
             slider(c, 236, 256, 190, "Opacity", alpha * 100 / 255 + "%", alpha / 255f,
                     t -> set.accept((Math.round(t * 255) << 24) | (current & 0xFFFFFF)));
         }

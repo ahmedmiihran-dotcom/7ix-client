@@ -290,8 +290,10 @@ public final class Modules {
                 .number("Height", -0.4f, 0.4f, -0.1f, "%.2f");
         effect("freelook", "Free Look", VISUAL, "Hold the key to look around").bound(GLFW.GLFW_KEY_LEFT_ALT);
         toggleModule("ownname", "Own Name Tag", VISUAL, "Shows your name in third person");
-        effect("scoreboard", "Scoreboard Size", VISUAL, "Resizes the scoreboard")
-                .number("Size", 0.5f, 1.5f, 0.8f, "%.1fx");
+        ALL.add(Module.hud("sidebar", "Scoreboard", HUD, "Move, resize and recolour the server scoreboard",
+                -1, -1, Sidebar::render).onByDefault());
+        effect("foodhighlight", "Food Highlighter", PLAYER, "Saturation and food preview on the hunger bar")
+                .colored(0xFFFFD93D).onByDefault();
         toggleModule("hidescoreboard", "Hide Scoreboard", VISUAL, "Removes the scoreboard");
         toggleModule("hideeffects", "Hide Effect Icons", VISUAL, "Hides the potion icons at the top");
         toggleModule("tooltips", "Tooltips", MISC, "Adds durability to item tooltips");
@@ -375,7 +377,12 @@ public final class Modules {
     }
 
     public static void draw(DrawContext context, MinecraftClient client, Module module) {
-        if (module.x < 0) {
+        boolean sidebar = module.id.equals("sidebar");
+        if (module.x < 0 && sidebar) {
+            // Starts against the right edge, where the game puts it.
+            module.x = client.getWindow().getScaledWidth();
+            module.y = client.getWindow().getScaledHeight() / 2 - 60;
+        } else if (module.x < 0) {
             // Not placed yet: sit just to the right of the hotbar.
             module.x = client.getWindow().getScaledWidth() / 2 + 98;
             module.y = client.getWindow().getScaledHeight() - 22;
@@ -398,6 +405,11 @@ public final class Modules {
         if (size[0] > 0) {
             module.width = size[0];
             module.height = size[1];
+            if (sidebar) {
+                // Never let a wider board run off the screen.
+                int widest = client.getWindow().getScaledWidth() - (int) Math.ceil(size[0] * module.scale) - 2;
+                module.x = Math.max(0, Math.min(module.x, widest));
+            }
         }
     }
 

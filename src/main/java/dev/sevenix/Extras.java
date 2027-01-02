@@ -24,6 +24,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Formatting;
 
@@ -71,19 +72,12 @@ public final class Extras {
             if (!Modules.get("hideeffects").enabled) vanilla.render(context, counter);
         });
         HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, vanilla -> (context, counter) -> {
-            if (Modules.get("hidescoreboard").enabled) return;
-            Module board = Modules.get("scoreboard");
-            float scale = board.enabled ? board.value : 1f;
-            // Scale around the middle of the right edge, where the scoreboard sits.
-            float x = context.getScaledWindowWidth();
-            float y = context.getScaledWindowHeight() / 2f;
-            context.getMatrices().pushMatrix();
-            context.getMatrices().translate(x, y);
-            context.getMatrices().scale(scale, scale);
-            context.getMatrices().translate(-x, -y);
+            // With the Scoreboard module on, it draws the board itself.
+            if (Modules.get("hidescoreboard").enabled || Modules.get("sidebar").enabled) return;
             vanilla.render(context, counter);
-            context.getMatrices().popMatrix();
         });
+        HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR,
+                Identifier.of("sevenix", "food_highlight"), (context, counter) -> FoodHighlight.render(context));
 
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, type, lines) -> {
             if (!Modules.get("tooltips").enabled || !stack.isDamageable()) return;

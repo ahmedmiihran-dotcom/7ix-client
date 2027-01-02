@@ -81,6 +81,13 @@ public final class Draw {
         c.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, units, units, z, z, z, z, color);
     }
 
+    /** Wraps a styled text, such as a server's, so that it uses the chosen typeface but keeps its colours. */
+    public static Text inFont(Text value) {
+        return Text.empty()
+                .setStyle(family < PREFIXES.length ? FONTS[family][size] : Style.EMPTY)
+                .append(value);
+    }
+
     private static Text styled(String value) {
         return Text.literal(value)
                 .setStyle(family < PREFIXES.length ? FONTS[family][size] : Style.EMPTY);
